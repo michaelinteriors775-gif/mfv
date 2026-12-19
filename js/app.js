@@ -4,8 +4,8 @@
   const { $, $$, esc, icon } = S;
 
   const NAV = [
-    ['#/', 'Home'], ['#/tools', 'All Tools'], ['#/tools/image', 'Image Tools'], ['#/tools/pdf', 'PDF Tools'],
-    ['#/tools/doc', 'Document Tools'], ['#/transfer', 'Transfer'], ['#/about', 'About'], ['#/help', 'Help']
+    ['#/', 'Home'], ['#/tools', 'All tools'], ['#/tools/image', 'Images'], ['#/tools/pdf', 'PDF'],
+    ['#/tools/doc', 'Documents'], ['#/tools/compress', 'Compress'], ['#/transfer', 'Transfer'], ['#/about', 'About'], ['#/help', 'Help']
   ];
 
   let leaveFns = [];
@@ -15,10 +15,10 @@
     return '<a class="skip" href="#main">Skip to content</a><header class="site-head"><div class="wrap head-row">' +
       '<a class="logo" href="#/" aria-label="MFV home"><span class="logo-mark">' + icon('logo') + '</span><span class="logo-txt"><b>MFV</b><span>Miko File Converter</span></span></a>' +
       '<nav class="nav" aria-label="Main">' + NAV.map(([h, l]) => '<a href="' + h + '" data-nav="' + h + '">' + l + '</a>').join('') + '</nav>' +
-      '<a class="btn btn-primary btn-sm head-cta" href="#/" data-getstarted>Get Started</a>' +
+      '<a class="btn btn-primary btn-sm head-cta" href="#/" data-getstarted>Convert a file<span class="arr">' + icon('arrow') + '</span></a>' +
       '<button class="icon-btn menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="drawer">' + icon('menu') + '</button>' +
       '</div><div class="drawer" id="drawer" hidden><nav aria-label="Mobile">' + NAV.map(([h, l]) => '<a href="' + h + '" data-nav="' + h + '">' + l + '</a>').join('') +
-      '<a class="btn btn-primary btn-block" href="#/" data-getstarted>Get Started</a></nav></div></header>';
+      '<a class="btn btn-primary btn-block btn-lg" href="#/" data-getstarted>Convert a file</a></nav></div></header>';
   }
   function footer() {
     const col = (t, links) => '<div><h3>' + t + '</h3><ul>' + links.map(([h, l]) => '<li><a href="' + h + '">' + l + '</a></li>').join('') + '</ul></div>';
@@ -29,7 +29,7 @@
       col('Tools', [['#/tools', 'All Tools'], ['#/tools/image', 'Image Tools'], ['#/tools/pdf', 'PDF Tools'], ['#/tools/doc', 'Document Tools'], ['#/tools/compress', 'Compression Centre'], ['#/transfer', 'Quick Transfer']]) +
       col('Popular', [['#/tool/pdf-to-jpg', 'PDF to JPG'], ['#/tool/jpg-to-pdf', 'JPG to PDF'], ['#/tool/merge-pdf', 'Merge PDF'], ['#/tool/compress-pdf', 'Compress PDF'], ['#/tool/heic-to-jpg', 'HEIC to JPG']]) +
       col('Company', [['#/formats', 'Supported Formats'], ['#/about', 'About'], ['#/help', 'Help'], ['#/privacy', 'Privacy Policy'], ['#/terms', 'Terms of Use'], ['#/contact', 'Contact']]) +
-      '</div><div class="wrap foot-base"><span>© ' + new Date().getFullYear() + ' Miko File Converter. Free to use.</span><span>Made for the open web · Works in Chrome, Edge, Firefox and Safari</span></div></footer>';
+      '</div><div class="wrap" aria-hidden="true"><p class="foot-mark">MFV<span>.</span></p></div><div class="wrap foot-base"><span>© ' + new Date().getFullYear() + ' Miko File Converter. Free to use.</span><span>Made for the open web · Works in Chrome, Edge, Firefox and Safari</span></div></footer>';
   }
 
   const TITLES = { tools: 'All tools', about: 'About', help: 'Help', privacy: 'Privacy policy', terms: 'Terms of use', formats: 'Supported formats', contact: 'Contact' };

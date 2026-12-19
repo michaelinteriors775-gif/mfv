@@ -169,6 +169,7 @@
     });
     return o;
   }
+  S.toolDefaults = defaults;
 
   /* ---------- The tool page ---------- */
   S.renderTool = function (root, tool) {
@@ -181,7 +182,8 @@
     root.innerHTML =
       '<section class="tool-head"><div class="wrap">' +
       '<nav class="crumbs" aria-label="Breadcrumb"><a href="#/">Home</a>' + icon('arrow') + '<a href="#/tools/' + cat.id + '">' + esc(cat.name) + '</a>' + icon('arrow') + '<span aria-current="page">' + esc(tool.name) + '</span></nav>' +
-      '<div class="th-row"><span class="tile-icon c-' + tool.cat + ' lg">' + icon(tool.icon) + '</span><div><h1>' + esc(tool.name) + '</h1><p class="lead">' + esc(tool.desc) + '</p></div></div>' +
+      '<div class="th-row"><div><h1>' + esc(tool.name) + '</h1><p class="lead">' + esc(tool.desc) + '</p></div>' +
+      '<div class="th-plates" aria-hidden="true"><span class="plate' + (tool.from.length > 5 ? ' long' : '') + '"><small>IN</small>' + esc(tool.from) + '</span><span class="arrow"></span><span class="plate out' + (tool.to.length > 5 ? ' long' : '') + '"><small>OUT</small>' + esc(tool.to) + '</span></div></div>' +
       '<div class="th-meta"><span class="flow"><b>' + esc(tool.from) + '</b>' + icon('arrow') + '<b>' + esc(tool.to) + '</b></span><span class="pill-ok">' + icon('shield') + 'Processed on your device</span>' +
       (multi ? '<span class="pill">' + icon('layers') + 'Batch supported</span>' : '') + '</div></div></section>' +
       '<section class="wrap tool-body' + (multi ? '' : ' single') + '" data-stage="empty">' +

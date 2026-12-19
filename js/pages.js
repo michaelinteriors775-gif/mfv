@@ -8,95 +8,71 @@
     '<span class="pt-sweep" aria-hidden="true"></span><span class="pt-grain" aria-hidden="true"></span></div>' +
     '<span class="pt-ring" aria-hidden="true"></span></div><figcaption>Creator of MFV</figcaption></figure>';
 
-  S.toolCard = t => '<a class="tool-card" href="#/tool/' + t.id + '"><span class="tile-icon c-' + t.cat + '">' + icon(t.icon) + '</span>' +
+  S.toolCard = t => '<a class="tool-card" href="#/tool/' + t.id + '"><span class="tc-flow">' + esc(t.from) + '<i>→</i>' + esc(t.to) + '</span>' +
     '<span class="tc-body"><span class="tc-name">' + esc(t.name) + '</span><span class="tc-desc">' + esc(t.short) + '</span></span>' +
     '<span class="tc-go">' + icon('arrow') + '</span></a>';
 
   const FORMATS = ['PDF', 'JPG', 'PNG', 'WEBP', 'HEIC', 'SVG', 'GIF', 'BMP', 'DOCX', 'RTF', 'TXT', 'HTML', 'CSV', 'ZIP'];
+  const secHead = (n, title, lead, link) => '<header class="sec-head"><span class="idx"><b>' + n + '</b> /</span><div><h2 class="h-lg">' + title + '</h2>' + (lead ? '<p class="lead">' + lead + '</p>' : '') + '</div>' + (link || '<span></span>') + '</header>';
 
   /* ================= HOME ================= */
   S.pages = {};
   S.pages.home = function (root) {
     const cats = S.categories;
     root.innerHTML =
-      '<section class="hero"><div class="wrap hero-grid">' +
-      '<div class="hero-copy">' +
-      '<span class="eyebrow">' + icon('gift') + 'Free forever · No sign-up</span>' +
-      '<h1>Everything You Need to Convert Your Files.</h1>' +
-      '<p class="lead">Convert, compress and transform your files in seconds. Simple, secure and completely free. No accounts. No installations. No complicated processes.</p>' +
-      '<ul class="hero-points"><li>' + icon('shield') + 'Files never leave your device</li><li>' + icon('layers') + S.tools.length + ' tools for images, PDFs and documents</li><li>' + icon('bolt') + 'Batch conversion, instant downloads</li></ul>' +
-      '<div class="row-gap"><a class="btn btn-primary btn-lg" href="#/tools">Explore all tools' + icon('arrow') + '</a><a class="btn btn-ghost btn-lg" href="#/help">How it works</a></div>' +
-      '</div>' +
-      '<div class="hero-upload card" id="start">' +
-      '<div class="dropzone hero-dz" tabindex="0" role="button" aria-label="Choose files to convert, or drop them here"><div class="dz-inner">' +
-      '<div class="dz-stack" aria-hidden="true"><span class="ds ds-1">PDF</span><span class="ds ds-2">JPG</span><span class="ds ds-3">DOCX</span><span class="dz-icon">' + icon('upload') + '</span></div>' +
-      '<p class="dz-title">Drop files here to get started</p><p class="dz-sub">We’ll suggest the right tool for your file</p>' +
-      '<span class="btn btn-primary" data-browse>' + icon('plus') + 'Browse files</span></div></div>' +
-      '<div class="hero-pick" hidden></div>' +
-      '<div class="hero-foot"><p class="fmt-line"><span class="muted sm">Supported:</span>' + FORMATS.map(f => '<span class="fmt">' + f + '</span>').join('') + '</p>' +
-      '<p class="privacy-line">' + icon('shield') + 'Private by design: processing happens in your browser. Nothing is uploaded.</p></div>' +
-      '</div></div></section>' +
+      '<section class="hero"><div class="wrap">' +
+      '<div class="hero-top"><h1 class="display"><span class="ln"><span>Any file.</span></span><span class="ln"><span>Any format.</span></span><span class="ln"><span><em>Never uploaded.</em></span></span></h1>' +
+      '<div class="hero-side"><p class="lead">MFV converts, compresses and edits images, PDFs and documents inside your browser. No account, no queue, no server ever sees your files.</p>' +
+      '<dl class="spec"><div><dt>Tools</dt><dd>' + S.tools.length + '</dd></div><div><dt>Formats</dt><dd>' + FORMATS.length + '</dd></div><div><dt>Uploaded</dt><dd class="acc">0 B</dd></div><div><dt>Price</dt><dd>Free</dd></div></dl></div></div>' +
+      '<div class="ws" id="start"></div>' +
+      '<p class="fmt-line"><span>Reads</span>' + FORMATS.map(f => '<b>' + f + '</b>').join('') + '</p>' +
+      '</div></section>' +
 
-      '<section class="band"><div class="wrap"><div class="sec-head"><div><h2 class="h-lg">Popular tools</h2><p class="muted">The conversions people use most, one click away.</p></div><a class="link" href="#/tools">All ' + S.tools.length + ' tools' + icon('arrow') + '</a></div>' +
-      '<div class="tool-grid popular">' + S.popular.map(id => S.toolCard(S.toolById(id))).join('') + '</div></div></section>' +
-
-      '<section class="band alt"><div class="wrap"><div class="sec-head"><div><h2 class="h-lg">Browse by category</h2><p class="muted">Every tool works the same way: add files, choose settings, download.</p></div></div>' +
-      '<div class="cat-grid">' + cats.map(c => {
+      '<section class="sec"><div class="wrap">' + secHead('01', 'The toolkit.', S.tools.length + ' tools in five groups. Each one works the same way: add files, adjust if you like, download.', '<a class="link" href="#/tools">Browse all tools' + icon('arrow') + '</a>') +
+      '<div class="index">' + cats.map((c, i) => {
         const list = S.toolsIn(c.id);
-        return '<article class="cat-card" id="cat-' + c.id + '"><div class="cc-head"><span class="tile-icon c-' + c.id + '">' + icon(c.icon) + '</span><div><h3>' + esc(c.name) + '</h3><p class="muted sm">' + list.length + ' tools</p></div></div>' +
-          '<p class="cc-blurb">' + esc(c.blurb) + '</p><ul class="cc-links">' + list.slice(0, 8).map(t => '<li><a href="#/tool/' + t.id + '">' + esc(t.name) + '</a></li>').join('') + '</ul>' +
-          '<a class="link" href="#/tools/' + c.id + '">' + (c.id === 'compress' ? 'Open the compression centre' : 'See all ' + esc(c.name.toLowerCase())) + icon('arrow') + '</a></article>';
+        return '<div class="ix-row"><span class="ix-n">0' + (i + 1) + '</span><div class="ix-name"><h3>' + esc(c.name) + '</h3><p>' + list.length + ' tools</p></div>' +
+          '<ul class="ix-tools">' + list.slice(0, 10).map(t => '<li><a href="#/tool/' + t.id + '">' + esc(t.name) + '</a></li>').join('') + (list.length > 10 ? '<li><a href="#/tools/' + c.id + '">+' + (list.length - 10) + ' more</a></li>' : '') + '</ul>' +
+          '<a class="ix-go" href="#/tools/' + c.id + '" aria-label="All ' + esc(c.name) + ' tools">' + icon('arrow') + '</a></div>';
       }).join('') + '</div></div></section>' +
 
-      '<section class="band" id="how"><div class="wrap"><div class="sec-head center"><div><h2 class="h-lg">How it works</h2><p class="muted">Three steps. No waiting in a queue, no email, no watermark.</p></div></div>' +
-      '<ol class="steps">' +
-      step('upload', 'Step 1', 'Select your file', 'Drag and drop, browse, or paste files. Add several at once for batch conversion.') +
-      step('tool', 'Step 2', 'Choose your conversion', 'Pick a tool and fine-tune quality, size, pages or layout. Sensible defaults are already set.') +
-      step('download', 'Step 3', 'Download your converted file', 'Preview the result, then download files one by one or all together as a ZIP.') +
-      '</ol></div></section>' +
+      '<section class="sec" id="how"><div class="wrap">' + secHead('02', 'How it works.', 'Your browser is the converter. MFV loads the right open-source engine, runs it on your device and hands you the result.') +
+      '<ol class="proc">' +
+      '<li><span class="proc-n">1</span><h3>Choose a file</h3><p>Drop, browse or paste. Add several at once to convert a whole batch.</p><code>File → memory</code></li>' +
+      '<li><span class="proc-n">2</span><h3>Pick the output</h3><p>Choose a format. Defaults are tuned for quality; every tool page lets you fine-tune.</p><code>Engine → your CPU</code></li>' +
+      '<li><span class="proc-n">3</span><h3>Download</h3><p>Preview, download one by one or as a ZIP, or send it to your phone.</p><code>Result → your disk</code></li></ol>' +
+      '<div class="pipe" aria-hidden="true"><span class="node">report.pdf</span><span class="wire"></span><span class="node eng">Browser engine<small>pdf.js · pdf-lib · canvas · tesseract</small></span><span class="wire"></span><span class="node">report.docx</span></div>' +
+      '</div></section>' +
 
-      '<section class="band privacy-band"><div class="wrap privacy-grid"><div class="pv-art" aria-hidden="true"><div class="pv-device">' + icon('device') + '<span class="pv-file f1">' + icon('pdf') + '</span><span class="pv-file f2">' + icon('image') + '</span><span class="pv-lock">' + icon('lock') + '</span></div><div class="pv-cloud">' + icon('x') + '<span>No server</span></div></div>' +
-      '<div><span class="eyebrow">' + icon('shield') + 'Privacy first</span><h2 class="h-lg">Your files stay on your device.</h2>' +
-      '<p class="lead">All conversions happen directly in your browser. We don’t upload or store your files.</p>' +
-      '<ul class="checks"><li>' + icon('check') + '<div><b>No uploads.</b> Your browser does the work using your own device.</div></li><li>' + icon('check') + '<div><b>No accounts.</b> Nothing to sign up for, no email to give.</div></li><li>' + icon('check') + '<div><b>No storage.</b> Close the tab and every trace of your files is gone.</div></li></ul>' +
-      '<a class="link" href="#/privacy">Read the privacy policy' + icon('arrow') + '</a></div></div></section>' +
+      '<section class="sec dark"><div class="wrap pv-grid"><div><span class="eyebrow">03 / Privacy</span><h2 class="h-lg">0 bytes of your files<br><em>leave this device.</em></h2>' +
+      '<p class="lead">Your browser downloads the conversion engines as code. Your files are read, converted and saved inside the tab, then forgotten when you close it. No accounts, no storage, no tracking.</p>' +
+      '<p style="margin-top:28px"><a class="link" href="#/privacy">Read the privacy policy' + icon('arrow') + '</a></p></div>' +
+      '<div class="netlog" aria-label="Example of network activity during a conversion"><header><span>Network log · PDF to Word</span><span>Illustration</span></header><ol>' +
+      '<li><span class="v">GET</span><span class="u">cdn.jsdelivr.net/npm/pdfjs-dist</span><span class="s">code</span></li>' +
+      '<li><span class="v">GET</span><span class="u">cdn.jsdelivr.net/npm/jszip</span><span class="s">code</span></li>' +
+      '<li class="no"><span class="v">POST</span><span class="u">contract-final.pdf → any server</span><span class="s">never</span></li>' +
+      '<li><span class="v">LOCAL</span><span class="u">contract-final.docx → Downloads</span><span class="s">saved</span></li>' +
+      '</ol><footer>Engines are open-source code delivered by a public CDN. Your file content is never sent.</footer></div></div></section>' +
 
-      '<section class="qt-band"><div class="wrap"><div class="qt-band-card"><span class="tile-icon c-util lg">' + icon('transfer') + '</span>' +
-        '<div><h2>New: Quick Transfer</h2><p class="muted">Send files straight from your laptop to your phone, or the other way round. Scan a QR code, no account needed. Files go device to device and are never stored on a server.</p></div>' +
-        '<div class="row-gap"><a class="btn btn-primary" href="#/transfer">' + icon('send') + 'Send files</a><a class="btn btn-ghost" href="#/transfer/receive">' + icon('receive') + 'Receive files</a></div></div></div></section>' +
-      '<section class="band creator-band"><div class="wrap creator">' + S.portrait() +
-      '<div><span class="eyebrow">' + icon('bolt') + 'Meet the creator</span><h2 class="h-lg">Built by one person who was tired of uploading files to strangers.</h2>' +
-      '<p class="lead">MFV started as a simple idea: converting a file should be fast, free and private. So every tool here runs on your own device, with no accounts, no limits and nothing stored.</p>' +
+      '<section class="sec"><div class="wrap qt-home"><div><span class="eyebrow">04 / Quick Transfer</span><h2 class="h-lg">Laptop to phone. No cloud in between.</h2>' +
+      '<p class="lead">Converted a file on your computer but need it on your phone? Scan a code and it travels directly between the two devices over an encrypted connection. Nothing is stored anywhere.</p>' +
+      '<div class="row-gap"><a class="btn btn-ink btn-lg" href="#/transfer">' + icon('send') + 'Send files</a><a class="btn btn-ghost btn-lg" href="#/transfer/receive">' + icon('receive') + 'Receive files</a></div></div>' +
+      '<div class="qt-dia" aria-hidden="true"><div class="qt-dev"><span class="lap">LAPTOP</span><span class="link-line"><span>WebRTC · encrypted</span></span><span class="ph">PHONE</span></div>' +
+      '<div class="qt-sample"><b>7KQ2M-X9PTB</b><span>One code · one receiver · expires in ' + S.config.transfer.sessionMinutes + ' min</span></div></div></div></section>' +
+
+      '<section class="sec"><div class="wrap creator">' + S.portrait() +
+      '<div><span class="eyebrow">05 / The maker</span><h2 class="h-lg">Built by one person who was tired of uploading files to strangers.</h2>' +
+      '<p class="lead">MFV started with a simple idea: converting a file should be fast, free and private. So every tool runs on your own device, with no accounts, no limits and nothing stored.</p>' +
       '<a class="link" href="#/about">Read the story' + icon('arrow') + '</a></div></div></section>' +
-      '<section class="band cta-band"><div class="wrap cta"><div><h2 class="h-lg">Ready when you are.</h2><p class="muted">Free, private and fast. Start with any file.</p></div><a class="btn btn-primary btn-lg" href="#/" data-start>' + icon('upload') + 'Convert a file</a></div></section>';
 
-    // Hero upload: detect type and suggest tools
-    const dzEl = $('.hero-dz', root), pick = $('.hero-pick', root);
-    S.dropzone(dzEl, { multiple: true, onFiles: files => suggest(files) });
-    function suggest(files) {
-      const exts = Array.from(new Set(files.map(f => S.ext(f.name))));
-      const main = exts.length === 1 ? exts[0] : null;
-      let tools = main ? S.toolsForExt(main) : S.tools.filter(t => !t.accept.includes('*') && exts.every(e => t.accept.includes(e)));
-      const rank = t => { const i = S.popular.indexOf(t.id); return i < 0 ? 99 : i; };
-      tools = tools.filter(t => !t.accept.includes('*')).sort((a, b) => rank(a) - rank(b)).concat(S.tools.filter(t => t.id === 'create-zip'));
-      const allImages = exts.every(e => ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'svg', 'heic', 'heif'].includes(e));
-      if (!main && allImages) tools = ['images-to-pdf', 'image-converter', 'image-compressor', 'resize-image', 'create-zip'].map(S.toolById);
-      const total = files.reduce((n, f) => n + f.size, 0);
-      dzEl.hidden = true; pick.hidden = false;
-      pick.innerHTML = '<div class="hp-head"><span class="tile-icon c-' + (main === 'pdf' ? 'pdf' : allImages ? 'image' : 'doc') + '">' + icon(S.fileIconFor(main || (allImages ? 'png' : 'file'))) + '</span><div><p class="hp-title">' +
-        (files.length === 1 ? esc(files[0].name) : files.length + ' files selected') + '</p><p class="muted sm">' + S.bytes(total) + ' · ' + exts.map(e => (e || 'file').toUpperCase()).join(', ') + '</p></div>' +
-        '<button class="icon-btn" data-reset aria-label="Choose different files">' + icon('x') + '</button></div>' +
-        (tools.length > 1 ? '<p class="hp-q">What would you like to do?</p><div class="hp-tools">' + tools.slice(0, 9).map(t => '<button class="hp-tool" data-tool="' + t.id + '"><span class="tile-icon sm c-' + t.cat + '">' + icon(t.icon) + '</span>' + esc(t.name) + '</button>').join('') + '</div>'
-          : '<p class="hp-q">We don’t have a converter for ' + esc((main || 'these').toUpperCase()) + ' files yet. You can still bundle them into a ZIP.</p><div class="hp-tools"><button class="hp-tool" data-tool="create-zip"><span class="tile-icon sm c-util">' + icon('zip') + '</span>Create ZIP</button></div>');
-      pick.onclick = e => {
-        const b = e.target.closest('[data-tool]');
-        if (b) { S.handoff.files = files; location.hash = '#/tool/' + b.dataset.tool; }
-        if (e.target.closest('[data-reset]')) { pick.hidden = true; dzEl.hidden = false; dzEl.focus(); }
-      };
-    }
-    $('[data-start]', root).addEventListener('click', e => { e.preventDefault(); $('#start').scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => dzEl.focus({ preventScroll: true }), 400); });
+      '<section class="cta-big"><div class="wrap"><h2 class="display">Drop a file.<br><em>Get it back.</em></h2><a class="btn btn-primary btn-lg" href="#/" data-start>' + icon('upload') + 'Start converting</a></div></section>';
+
+    S.workspace($('#start', root));
+    $('[data-start]', root).addEventListener('click', e => {
+      e.preventDefault(); $('#start').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const dz = $('.hero-dz', root); setTimeout(() => dz && !dz.hidden && dz.focus({ preventScroll: true }), 450);
+    });
   };
-  const step = (ic, k, t, d) => '<li class="step"><span class="step-ic">' + icon(ic) + '</span><span class="step-k">' + k + '</span><h3>' + t + '</h3><p class="muted">' + d + '</p></li>';
 
   /* ================= ALL TOOLS ================= */
   S.pages.tools = function (root, cat) {
