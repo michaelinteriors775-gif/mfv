@@ -4,13 +4,14 @@ The database is defined by the files in `supabase/migrations/`. Never change tab
 
 ## Automated tests
 
-Every push that touches `supabase/` runs `.github/workflows/database.yml` on GitHub. It starts a real Supabase database, applies every migration, and runs the 93 checks in `supabase/tests/`. No keys are needed.
+Every push that touches `supabase/` runs `.github/workflows/database.yml` on GitHub. It starts a real Supabase database, applies every migration, and runs the checks in `supabase/tests/`. No keys are needed.
 
 | File | Checks |
 | --- | --- |
 | `01_lockdown.sql` | Nothing is reachable unless it is on a reviewed list |
 | `02_users.sql` | Guests and users see only their own data; suspension; deletion |
 | `03_staff.sql` | What each staff role can and cannot do; the audit log |
+| `04_accounts.sql` | Two-step enforcement, sign-in hooks, security records |
 
 ## Create the staging project
 

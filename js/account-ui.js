@@ -28,6 +28,8 @@
       e.preventDefault(); issue(form, '');
       const bad = Array.from(form.elements).find(x => x.willValidate && !x.checkValidity());
       if (bad) { issue(form, (form.querySelector('label[for="' + bad.id + '"]') || bad).textContent + ': ' + bad.validationMessage); bad.focus(); return; }
+      const np = $('[autocomplete=new-password]', form); // browsers skip minlength for values filled by a password manager
+      if (np && np.value.length < MIN) { issue(form, 'Use at least ' + MIN + ' characters.'); np.focus(); return; }
       btn.disabled = true; btn.innerHTML = '<span class="spinner sm"></span>One moment…';
       try { await run(Object.fromEntries(new FormData(form)), check ? await check.token() : undefined); }
       catch (err) { issue(form, A.explain(err)); if (check) check.reset(); }

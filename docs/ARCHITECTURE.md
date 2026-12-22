@@ -1,6 +1,6 @@
 # MFV platform architecture
 
-Status: **approved, 22 December 2026.** Phase 1 is written; see [SETUP-DATABASE.md](SETUP-DATABASE.md). Later phases are not built yet. The brief calls the product SFV; this document uses MFV, the name the live site has now.
+Status: **approved, 22 December 2026.** Phase 1 is done ([SETUP-DATABASE.md](SETUP-DATABASE.md)). Phase 2 is written but not yet connected to a real project ([SETUP-ACCOUNTS.md](SETUP-ACCOUNTS.md)). Later phases are not built yet. The brief calls the product SFV; this document uses MFV, the name the live site has now.
 
 ## 1. The existing project
 
@@ -20,7 +20,7 @@ Status: **approved, 22 December 2026.** Phase 1 is written; see [SETUP-DATABASE.
 Two things in the current code affect the design:
 
 - **Hash routes clash with Supabase's default sign-in links**, which put tokens after the `#`. MFV will use the PKCE flow for Google, and one-time token links for email. Email links then also work when opened on a different device.
-- **Third-party scripts share the page with signed-in sessions.** Today that is low risk because there is nothing to steal. Before accounts launch, the Supabase library will be hosted with the site, CDN files will get integrity hashes, and a Content Security Policy will be added.
+- **Third-party scripts share the page with signed-in sessions.** Today that is low risk because there is nothing to steal. Before accounts launch, the Supabase library and all other CDN files are locked with integrity hashes, and a Content Security Policy will be added.
 
 ## 2. Proposed architecture
 
