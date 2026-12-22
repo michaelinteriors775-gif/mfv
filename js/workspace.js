@@ -39,7 +39,7 @@
       const to = String(t.to).toUpperCase();
       if (FORMATS.includes(to) && !(src.size === 1 && src.has(to))) add(to, DESC[t.id] || (to === 'PDF' ? 'Document' : 'Image'), t);
     }
-    if (!out.length) add('ZIP', 'Bundle into archive', S.toolById('create-zip'));
+    const zip = S.toolById('create-zip'); if (!out.length && !zip.off) add('ZIP', 'Bundle into archive', zip);
     const used = new Set(out.map(d => d.tool.id));
     const more = S.tools.filter(t => fits(t) && !used.has(t.id) && !GENERIC.includes(t.id)).slice(0, 8);
     return { list: out, more };
@@ -112,6 +112,7 @@
       st.sel = prev || st.dest.list[0];
       targetsEl.innerHTML = st.dest.list.map((d, i) => '<button class="tkey" data-i="' + i + '" aria-pressed="' + (d === st.sel) + '"><span class="k">' + esc(d.key) + '</span><span class="d">' + esc(d.desc) + '</span></button>').join('');
       moreEl.innerHTML = st.dest.more.length ? '<span>Also:</span>' + st.dest.more.map(t => '<a href="#/tool/' + t.id + '" data-tool="' + t.id + '">' + esc(t.name) + '</a>').join('') : '';
+      if (!st.sel) { $('.ws-pick', host).textContent = ''; convertBtn.disabled = true; setStatus('No tool is available for this file at the moment.', true); return; }
       convertBtn.disabled = false;
       describe();
     }
@@ -149,6 +150,7 @@
       if (!document.body.contains(host)) return;
       S.track(fatal || !results.length ? { type: 'convert-failed' } : { type: 'convert', tool: d.tool.id, files: st.files.length });
       if (fatal || !results.length) {
+        S.record(d.tool.id, st.files, []);
         $$('button', host).forEach(b => { b.disabled = false; });
         refresh();
         setStatus((fatal || fails[0] || 'Nothing was produced.') + ' Try the full tool for more options.', true);

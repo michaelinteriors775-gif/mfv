@@ -457,6 +457,7 @@
       progCard.hidden = true;
       if (fatal || !results.length) {
         S.track({ type: 'convert-failed' });
+        S.record(tool.id, files, []);
         st.stage = 'ready'; render();
         const msgs = fatal ? [fatal] : st.fails.map(f => f.msg);
         msgs.forEach(m => issue(m));

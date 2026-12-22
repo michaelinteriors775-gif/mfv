@@ -5,9 +5,10 @@
   const MIN = 10;
 
   const field = (id, label, type, auto, help) => '<div class="ac-f"><label class="lbl" for="' + id + '">' + label + '</label><input class="input" id="' + id + '" name="' + id + '" type="' + type + '" autocomplete="' + auto + '" required' +
-    (type === 'email' ? ' maxlength="320"' : auto === 'new-password' ? ' minlength="' + MIN + '" maxlength="72"' : '') + (help ? ' aria-describedby="' + id + '-h"' : '') + '>' + (help ? '<p class="muted sm" id="' + id + '-h">' + help + '</p>' : '') + '</div>';
+    (type === 'email' ? ' maxlength="320"' : type === 'text' ? ' maxlength="80"' : auto === 'new-password' ? ' minlength="' + MIN + '" maxlength="72"' : '') + (help ? ' aria-describedby="' + id + '-h"' : '') + '>' + (help ? '<p class="muted sm" id="' + id + '-h">' + help + '</p>' : '') + '</div>';
   const newPass = label => field('password', label, 'password', 'new-password', 'At least ' + MIN + ' characters. A few unrelated words work well.');
   const codeField = '<div class="ac-f"><label class="lbl" for="code">6-digit code</label><input class="input ac-code" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required></div>';
+  const tick = (id, html, on, need) => '<label class="ac-tick"><input type="checkbox" id="' + id + '" name="' + id + '"' + (on ? ' checked' : '') + (need ? ' required' : '') + '><span>' + html + '</span></label>';
   const google = () => P.google ? '<button type="button" class="btn btn-ghost btn-block" data-google>Continue with Google</button><p class="ac-or">or</p>' : '';
 
   function shell(root, title, lead) {
@@ -27,7 +28,7 @@
     form.addEventListener('submit', async e => {
       e.preventDefault(); issue(form, '');
       const bad = Array.from(form.elements).find(x => x.willValidate && !x.checkValidity());
-      if (bad) { issue(form, (form.querySelector('label[for="' + bad.id + '"]') || bad).textContent + ': ' + bad.validationMessage); bad.focus(); return; }
+      if (bad) { issue(form, bad.type === 'checkbox' ? 'Tick the box to accept the terms and privacy policy.' : (form.querySelector('label[for="' + bad.id + '"]') || bad).textContent + ': ' + bad.validationMessage); bad.focus(); return; }
       const np = $('[autocomplete=new-password]', form); // browsers skip minlength for values filled by a password manager
       if (np && np.value.length < MIN) { issue(form, 'Use at least ' + MIN + ' characters.'); np.focus(); return; }
       btn.disabled = true; btn.innerHTML = '<span class="spinner sm"></span>One moment…';
@@ -63,18 +64,22 @@
     const m = shell(root, 'Sign in.', 'You don’t need an account to convert or send files.'); if (!m) return;
     if (A.user && !A.needsCode) { goAccount(); return; }
     if (A.user) { proceed(m, goAccount).catch(() => { /* session ended: the next visit shows the form */ }); return; }
-    m.innerHTML = card(google() + field('email', 'Email', 'email', 'username') + field('password', 'Password', 'password', 'current-password'), 'Sign in', '<p class="ac-links"><a href="#/forgot">Forgot your password?</a><a href="#/register">Create an account</a></p>');
-    wire($('form', m), async (v, captchaToken) => { await A.do(a => a.signInWithPassword({ email: v.email.trim(), password: v.password, options: { captchaToken } })); await proceed(m, goAccount); }, true);
+    m.innerHTML = card(google() + field('email', 'Email', 'email', 'username') + field('password', 'Password', 'password', 'current-password') + tick('remember', 'Keep me signed in on this device', true), 'Sign in', '<p class="ac-links"><a href="#/forgot">Forgot your password?</a><a href="#/register">Create an account</a></p>');
+    wire($('form', m), async (v, captchaToken) => { A.remember(!!v.remember); await A.do(a => a.signInWithPassword({ email: v.email.trim(), password: v.password, options: { captchaToken } })); await proceed(m, goAccount); }, true);
   };
 
   S.pages.register = function (root) {
     const m = shell(root, 'Create an account.', 'Free. Converting stays on your device either way.'); if (!m) return;
     if (A.user && !A.needsCode) { goAccount(); return; }
-    m.innerHTML = card(google() + field('email', 'Email', 'email', 'username') + newPass('Password'), 'Create account', '<p class="muted sm">By creating an account you agree to the <a href="#/terms">terms</a> and <a href="#/privacy">privacy policy</a>.</p><p class="ac-links"><a href="#/signin">I already have an account</a></p>');
+    m.innerHTML = card((P.google ? google() + '<p class="muted sm">Continuing with Google means you accept the <a href="#/terms">terms</a> and <a href="#/privacy">privacy policy</a>.</p>' : '') + field('name', 'Full name', 'text', 'name') + field('email', 'Email', 'email', 'username') + newPass('Password') + field('again', 'Confirm password', 'password', 'new-password') +
+      tick('terms', 'I accept the <a href="#/terms" target="_blank">terms</a> and <a href="#/privacy" target="_blank">privacy policy</a>', false, true), 'Create account', '<p class="ac-links"><a href="#/signin">I already have an account</a></p>');
     wire($('form', m), async (v, captchaToken) => {
-      const email = v.email.trim();
+      const email = v.email.trim(), name = v.name.trim();
+      if (!name) throw new Error('Enter your name.');
+      if (v.password !== v.again) throw new Error('The two passwords don’t match.');
       if (v.password.toLowerCase().includes(email.split('@')[0].toLowerCase()) && email.split('@')[0].length > 3) throw new Error('Don’t use your email address in your password.');
-      await A.do(a => a.signUp({ email, password: v.password, options: { captchaToken } }));
+      await A.do(a => a.signUp({ email, password: v.password, options: { captchaToken, data: { full_name: name, accepted_terms: true } } }));
+      A.remember(true);
       // The same message whether or not the address already has an account.
       m.innerHTML = panel(true, 'Check your email', 'If ' + email + ' can be used, we’ve sent a link to confirm it. The link works for an hour. Look in spam if you don’t see it.', '<button class="btn btn-ghost" data-again>' + icon('refresh') + 'Send it again</button><a class="btn btn-ghost" href="#/register" data-other>Use another email</a>');
       $('[data-other]', m).onclick = e => { e.preventDefault(); S.pages.register(root); };
@@ -139,7 +144,7 @@
       const u = await A.refresh();
       if (!wrap.isConnected) return;
       if (!u || A.needsCode) { location.hash = '#/signin'; return; }
-      const cur = S.dash.SECTIONS.some(x => x[0] === section) ? section : 'history';
+      const cur = S.dash.SECTIONS.some(x => x[0] === section) ? section : 'overview';
       wrap.innerHTML = '<div class="ac-grid"><nav class="ac-nav" aria-label="Account">' + S.dash.SECTIONS.map(([k, t, ic]) => '<a href="#/account/' + k + '"' + (k === cur ? ' class="on" aria-current="page"' : '') + '>' + icon(ic) + t + (k === 'notifications' ? '<span class="ac-n" data-unread' + (A.unread ? '' : ' hidden') + '>' + (A.unread || '') + '</span>' : '') + '</a>').join('') +
         '<button class="btn btn-ghost btn-sm" data-signout>Sign out</button></nav><div class="ac-main"></div></div>';
       $('[data-signout]', wrap).onclick = async e => { e.currentTarget.disabled = true; await A.signOut().catch(() => {}); location.hash = '#/'; S.toast('Signed out', 'ok'); };
@@ -153,6 +158,14 @@
     }
   };
 
+  /* A readable name for a browser's own description of itself. */
+  function device(ua) {
+    ua = ua || ''; const has = r => r.test(ua);
+    const b = has(/Edg/) ? 'Edge' : has(/OPR|Opera/) ? 'Opera' : has(/SamsungBrowser/) ? 'Samsung Internet' : has(/Firefox|FxiOS/) ? 'Firefox' : has(/Chrome|CriOS/) ? 'Chrome' : has(/Safari/) ? 'Safari' : '';
+    const o = has(/iPhone/) ? 'iPhone' : has(/iPad/) ? 'iPad' : has(/Android/) ? 'Android' : has(/Windows/) ? 'Windows' : has(/Mac OS/) ? 'Mac' : has(/CrOS/) ? 'Chromebook' : has(/Linux/) ? 'Linux' : '';
+    return b && o ? b + ' on ' + o : b || o || 'Unknown device';
+  }
+
   async function security(m, again) {
     m.innerHTML = '<p class="muted"><span class="spinner sm"></span> Loading…</p>';
     const u = (await A.do(a => a.getUser())).user, factors = (await A.do(a => a.mfa.listFactors())).totp;
@@ -163,7 +176,7 @@
       row('email', 'Email', esc(u.email) + (u.new_email ? '. Waiting for you to confirm ' + esc(u.new_email) + '.' : ''), 'Change') +
       row('pass', 'Password', hasPass ? 'Changing it signs out your other devices.' : 'You sign in with Google. Add a password if you’d like another way in.', hasPass ? 'Change' : 'Add') +
       row('mfa', 'Two-step sign-in', factors.length ? 'On. We ask for a code from your authenticator app when you sign in.' : 'Off. Add a code from an authenticator app, so a stolen password isn’t enough.', factors.length ? 'Turn off' : 'Turn on') +
-      row('others', 'Other devices', 'Sign out everywhere except here.', 'Sign out others') +
+      '<section class="ac-row" data-row="devices"><div><h2 class="h-sm">Signed-in devices</h2><p class="muted">A device you sign out can keep showing pages it has open for up to an hour.</p></div><button class="btn btn-ghost" data-open="others">Sign out others</button><div class="ac-slot" hidden></div><ul class="dl ac-dev"><li class="muted">Loading…</li></ul></section>' +
       row('delete', 'Delete account', 'Removes your account and everything saved with it. This can’t be undone.', 'Delete') +
       '</div>';
     const inline = (slot, html, btn) => { slot.innerHTML = '<form class="ac-inline" novalidate>' + html + '<div class="ac-bot"></div><div class="issues" role="alert"></div><div class="row-gap"><button class="btn btn-primary" type="submit">' + btn + '</button><button class="btn btn-ghost" type="button" data-close>Cancel</button></div></form>'; return $('form', slot); };
@@ -182,7 +195,7 @@
         S.cloudUI.drawQR($('.qt-qr', form), f.totp.uri, 'QR code for your authenticator app');
         wire(form, async v => { await A.do(a => a.mfa.challengeAndVerify({ factorId: f.id, code: v.code.replace(/\D/g, '') })); await A.signOut('others').catch(() => {}); S.toast('Two-step sign-in is on', 'ok'); again(); });
       },
-      others: async (s, b) => { b.disabled = true; try { await A.signOut('others'); S.toast('Other devices signed out', 'ok'); } finally { b.disabled = false; } },
+      others: async (s, b) => { b.disabled = true; try { await A.signOut('others'); S.toast('Other devices signed out', 'ok'); devices(); } finally { b.disabled = false; } },
       delete: s => wire(inline(s, (hasPass ? field('current', 'Password', 'password', 'current-password') : '<p class="muted">If you signed in more than 10 minutes ago, sign out and in again first.</p>') + (factors.length ? codeField : '') +
         '<div class="ac-f"><label class="lbl" for="confirm">Type DELETE to confirm</label><input class="input" id="confirm" name="confirm" autocomplete="off" pattern="DELETE" required></div>', 'Delete my account'), async (v, captchaToken) => {
         if (hasPass) await A.do(a => a.signInWithPassword({ email: u.email, password: v.current, options: { captchaToken } }));
@@ -193,8 +206,15 @@
         m.closest('.ac-wrap').innerHTML = panel(true, 'Your account is deleted', 'Your profile, history and settings have been removed.', '<a class="btn btn-primary" href="#/">Back to MFV</a>');
       }, hasPass)
     };
+    async function devices() {
+      const ul = $('.ac-dev', m); if (!ul) return; let rows;
+      try { rows = (await S.dash.db(c => c.rpc('my_sessions'))).data; } catch (e) { ul.innerHTML = '<li class="muted">' + esc(A.explain(e)) + '</li>'; return; }
+      ul.innerHTML = rows.map(r => '<li><div><p class="dl-t">' + esc(device(r.user_agent)) + '</p><p class="muted sm">' + (r.is_current ? 'This device' : 'Last used ' + new Date(r.last_used).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })) + '</p></div>' + (r.is_current ? '<span class="ac-tag">Now</span>' : '<button class="btn btn-ghost btn-sm" data-end="' + esc(r.id) + '">Sign out</button>') + '</li>').join('') || '<li class="muted">No devices to show.</li>';
+    }
+    devices();
     m.onclick = async e => {
       const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.end) { b.disabled = true; try { await S.dash.db(c => c.rpc('end_my_session', { p_id: b.dataset.end })); S.toast('Device signed out', 'ok'); } catch (err) { S.toast(A.explain(err), 'err'); } devices(); return; }
       if (b.hasAttribute('data-close')) b.closest('.ac-slot').innerHTML = '';
       else if (b.dataset.open) {
         S.$$('.ac-slot', m).forEach(x => { x.innerHTML = ''; });

@@ -13,9 +13,19 @@
     if (A.arrival) history.replaceState(null, '', location.pathname + '#/confirm');
   }
 
+  /* "Keep me signed in" decides where the session lives: this browser, or only this tab. */
+  const box = n => { try { return window[n]; } catch (e) { return null; } }; // some browsers block storage
+  const keep = { local: box('localStorage'), tab: box('sessionStorage') };
+  A.remember = on => { try { if (on) keep.tab.removeItem(KEY + '.tab'); else keep.tab.setItem(KEY + '.tab', '1'); } catch (e) { /* storage blocked */ } };
+  const store = {
+    getItem: k => { try { return keep.tab.getItem(k) || keep.local.getItem(k); } catch (e) { return null; } },
+    setItem: (k, v) => { try { const t = keep.tab.getItem(KEY + '.tab'); (t ? keep.tab : keep.local).setItem(k, v); (t ? keep.local : keep.tab).removeItem(k); } catch (e) { /* signed in until the page closes */ } },
+    removeItem: k => { try { keep.tab.removeItem(k); keep.local.removeItem(k); } catch (e) { /* nothing was stored */ } }
+  };
+
   let client = null;
   A.client = () => client || (client = S.lib('supabase').then(lib => {
-    const c = lib.createClient(P.supabaseUrl, P.supabaseKey, { auth: { flowType: 'pkce', storageKey: KEY, detectSessionInUrl: false } });
+    const c = lib.createClient(P.supabaseUrl, P.supabaseKey, { auth: { flowType: 'pkce', storageKey: KEY, storage: store, detectSessionInUrl: false } });
     c.auth.onAuthStateChange((ev, s) => { A.user = s ? s.user : null; if (!s) { A.needsCode = false; S.dash.forget(); } A.paint(); });
     return c;
   }).catch(e => { client = null; throw e; }));
@@ -68,7 +78,7 @@
   };
   A.start = function () {
     A.paint();
-    let saved = null; try { saved = localStorage.getItem(KEY); } catch (e) { /* storage blocked */ }
+    const saved = store.getItem(KEY);
     if (A.on && saved && !A.arrival) A.refresh().then(() => S.dash.watch()).catch(() => { /* offline: pages ask again when opened */ });
   };
 })(window.MFV);

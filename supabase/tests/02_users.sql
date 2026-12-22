@@ -34,7 +34,7 @@ select throws_ok($$ insert into transfer_sessions (id, method, code_hash, file_c
 -- Guest
 set local role anon;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
-select is((select count(*)::int from platform_settings), 5, 'a guest sees only public settings');
+select is((select count(*)::int from platform_settings), 14, 'a guest sees only public settings');
 select throws_ok('select * from profiles', '42501', null, 'a guest cannot read profiles');
 select throws_ok('select id from transfer_sessions', '42501', null, 'a guest cannot list transfers');
 select throws_ok('select * from admin_members', '42501', null, 'a guest cannot read staff');

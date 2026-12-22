@@ -77,9 +77,9 @@ All tables have RLS on and deny access by default. IDs are UUIDs and times are `
 | Table | Main columns | Who can access it |
 | --- | --- | --- |
 | `auth.users` | Email, password hash, providers (managed by Supabase) | Supabase only. This is the "Users" table; copying it would create two versions of the truth |
-| `profiles` | `id` → `auth.users`, `display_name`, `avatar_path`, `status` (active, suspended, banned), `status_reason`, `status_until` | Owner reads; owner edits name and avatar only |
+| `profiles` | `id` → `auth.users`, `display_name`, `avatar_path`, `terms_accepted_at`, `status` (active, suspended, banned), `status_reason`, `status_until` | Owner reads; owner edits name and avatar only |
 | `user_preferences` | `user_id`, `theme`, `language`, `default_expiry_hours` | Owner |
-| `user_settings` | `user_id`, `save_history`, `save_file_names`, `email_security`, `email_announcements` | Owner |
+| `user_settings` | `user_id`, `save_history`, `save_file_names`, `email_security`, `email_announcements`, `email_support`, `notify_transfers` | Owner |
 | `user_activity` | `user_id`, `action`, `details`, `created_at` | Owner reads; server writes |
 
 ### Product
@@ -91,7 +91,7 @@ All tables have RLS on and deny access by default. IDs are UUIDs and times are `
 | `transfer_files` | `transfer_id`, `name`, `size`, `mime`, `storage_key` | Owner reads, without `storage_key` |
 | `storage_deletions` | `storage_key`, `uploads_until`, `next_try`, `attempts` | Nobody directly. Any stored file that is no longer needed is queued here, including when an account is deleted |
 | `notifications` | `user_id`, `kind`, `title`, `body`, `link`, `read_at` | Owner reads and marks read; delivered live by Realtime |
-| `support_requests`, `support_messages` | `user_id` or email, `subject`, `status`, `priority`, `assigned_to`; messages with `author_id` and `internal` | Owner reads own, without internal notes |
+| `support_requests`, `support_messages` | `user_id` or email, `category`, `subject`, `status`, `priority`, `assigned_to`; messages with `author_id` and `internal` | Owner reads own, without internal notes |
 | `usage_daily` | `day`, `metric`, `tool`, `count` | Staff |
 
 ### Administration and security
@@ -101,10 +101,16 @@ All tables have RLS on and deny access by default. IDs are UUIDs and times are `
 | `admin_members` | `user_id`, `role`, `granted_by`, `disabled_at` | Staff read; Super Admin changes, through the server |
 | `role_permissions` | `role`, `permission` | Server |
 | `admin_activity_logs` | `actor_id`, `action`, `target_type`, `target_id`, `before`, `after`, `reason` | Permitted staff read. **Add-only**: updates and deletes are blocked, including for Super Admin |
-| `platform_settings` | `key`, `value`, `updated_by` (limits, maintenance message, sign-ups on or off) | Permitted staff |
+| `platform_settings` | `key`, `value`, `updated_by` (limits, switches, paused tools and file types, site message) | Everyone reads the public ones; Super Admin changes, through the server |
 | `security_events` | `user_id`, `kind`, `severity`, `ip_hash`, `created_at` | Permitted staff |
 | `rate_limits` | `bucket`, `window_start`, `hits` | Server |
 | `email_outbox` | `to_user`, `template`, `status`, `attempts`, `send_after` | Server |
+
+**Names used in the project brief:** `user_roles` is `admin_members` with `role_permissions`, so a role can never sit in a row its owner can edit. `support_tickets` is `support_requests` with `support_messages`. There is no `transfer_participants` table: recording who received a file would break the privacy policy, so only the sender, the status and a download count are kept.
+
+**Profile pictures** are in the private Supabase Storage bucket `avatars`, one 256-pixel JPEG per person, readable only by its owner. The browser redraws the picture first, which drops hidden photo details.
+
+**Platform switches** are public rows in `platform_settings`. `js/controls.js` reads them when the site opens and at most every five minutes after. Converting happens in the visitor's browser, so pausing a tool hides it but cannot stop someone running saved code. New cloud links and new accounts are also refused by the server.
 
 **Indexes:** `(user_id, created_at desc)` on every per-user list; `expires_at` on live transfers; a unique `code_hash` among live transfers; `(status, priority)` on support.
 

@@ -13,7 +13,7 @@ const vars: Record<string, string> = { SITE_URL: SITE, SUPABASE_URL: "https://db
 const env = (n: string) => vars[n];
 // deno-lint-ignore no-explicit-any
 type Call = { method: string; path: string; host: string; body: any };
-type World = { status?: string; owner?: string | null; token?: string; stored?: number | null; limit?: boolean; user?: string | null; factors?: unknown[]; rpc?: Record<string, [number, unknown]>; r2?: number; queue?: string[][]; mail?: unknown[][]; resend?: number };
+type World = { status?: string; owner?: string | null; token?: string; stored?: number | null; limit?: boolean; user?: string | null; factors?: unknown[]; rpc?: Record<string, [number, unknown]>; r2?: number; queue?: string[][]; mail?: unknown[][]; resend?: number; settings?: { key: string; value: unknown }[]; pictures?: number };
 
 /** A pretend database and storage that records every call. */
 async function world(o: World = {}) {
@@ -35,7 +35,8 @@ async function world(o: World = {}) {
     if (fn === "take_storage_deletions") return R(200, queue.shift() ?? []);
     if (fn === "take_emails") return R(200, mail.shift() ?? []);
     if (fn) return R(200, true);
-    if (url.pathname.endsWith("platform_settings")) return R(200, [{ key: "transfer_max_mb", value: 50 }]);
+    if (url.pathname.endsWith("platform_settings")) return R(200, o.settings ?? [{ key: "transfer_max_mb", value: 50 }]);
+    if (url.pathname.startsWith("/storage/v1/")) return R(o.pictures ?? 200, []);
     return R(200, url.search.includes(ID) || url.search.includes("code_hash") ? [row] : []);
   }) as unknown as typeof fetch;
   return { f, calls, did: (name: string) => calls.filter((c) => c.path.includes("/rpc/" + name)) };
@@ -114,6 +115,17 @@ Deno.test("the cleanup job needs the database's key, and finishes only what was 
   const a = await world({ queue: [["k1", "k2"], ["k3"]] }), r = await run(JOBS, a); eq(await r.json(), { files: { deleted: 3, failed: 0 }, emails: "not set up" }); eq(a.did("finish_storage_deletions").map((c) => c.body.p_keys), [["k1", "k2"], ["k3"]]);
   const b = await world({ queue: [["k1"]], r2: 500 }); eq(await (await run(JOBS, b)).json(), { files: { deleted: 0, failed: 1 }, emails: "not set up" }); eq(b.did("finish_storage_deletions").length, 0);
   const c = await world({ queue: [["k1"]] }); eq((await run("x".repeat(64), c)).status, 401); eq((await run("", c)).status, 401); eq(c.did("take_storage_deletions").length, 0);
+});
+Deno.test("profile pictures are deleted through Supabase Storage, even without R2", async () => {
+  const noR2 = (n: string) => n.startsWith("R2_") ? undefined as unknown as string : vars[n];
+  const run = async (o: World, e = env) => { const w = await world(o); const r = await jobs(new Request("https://fn.test", { method: "POST", headers: { "x-mfv-jobs-key": JOBS } }), e, w.f); return [(await r.json()).files, w.did("finish_storage_deletions").map((c) => c.body.p_keys), w.calls.filter((c) => c.path.startsWith("/storage/")).map((c) => c.body.prefixes)]; };
+  eq(await run({ queue: [["avatars/u1/avatar.jpg", "t/x/f1"]] }), [{ deleted: 2, failed: 0 }, [["avatars/u1/avatar.jpg", "t/x/f1"]], [["u1/avatar.jpg"]]]);
+  eq(await run({ queue: [["avatars/u1/avatar.jpg"]] }, noR2), [{ deleted: 1, failed: 0 }, [["avatars/u1/avatar.jpg"]], [["u1/avatar.jpg"]]]);
+  eq(await run({ queue: [["avatars/u1/avatar.jpg"]], pictures: 500 }), [{ deleted: 0, failed: 1 }, [], [["u1/avatar.jpg"]]]);
+});
+Deno.test("switching transfers off, or maintenance, stops the site offering cloud links", async () => {
+  const cloud = async (key: string, value: unknown) => (await (await transfers(ask("GET", "action=config"), env, (await world({ settings: [{ key, value }] })).f)).json()).cloud;
+  eq([await cloud("transfer_enabled", true), await cloud("transfer_enabled", false), await cloud("maintenance_mode", true), await cloud("maintenance_mode", false)], [true, false, false, true]);
 });
 Deno.test("totals carry no personal details and reject anything unexpected", async () => {
   const go = async (body: unknown, o: World = {}) => { const w = await world(o); return [(await track(ask("POST", "", { body }), env, w.f)).status, w.did("track_usage").map((c) => c.body)]; };

@@ -93,3 +93,8 @@ dialog { width: min(480px, calc(100vw - 32px)); padding: 0; border: 1px solid va
   .msgs li.staff, .msgs li.note { margin-left: 16px; } .rank li { grid-template-columns: 104px minmax(0, 1fr) 44px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.panel.wide { max-width: 860px; gap: 10px; }
+.panel h3 { margin: 14px 0 6px; font-size: 15px; }
+.line { display: flex; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid var(--line); }
+.line > div { flex: 1; min-width: 0; } .line small { display: block; color: var(--muted); }
+.checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px 16px; }

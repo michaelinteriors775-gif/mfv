@@ -15,12 +15,29 @@ Every push that touches `supabase/` runs `.github/workflows/database.yml` on Git
 | `05_support.sql` | Support requests: ownership, size limits, daily limits |
 | `06_transfers.sql` | Cloud links: every limit, download counting, expiry, and stored files always being deleted |
 | `07_admin.sql` | The admin functions: each role's limits, logging, and the email queue |
+| `08_controls.sql` | Platform switches, profile pictures, signed-in devices, notification choices, support categories |
 
-## Create the staging project
+The same tests run a second time on a database made from the single file `supabase/setup.sql`. After adding a migration, run `bash supabase/build-setup.sh` to refresh that file.
+
+## Apply the database to the project
+
+The project is `gwhjlmlameddcxyuaxwn`. Use **one** of these. Both record what was applied, so you can start with B and move to A later.
+
+**A. Through GitHub (recommended).** It also publishes the server functions, which the SQL Editor cannot do. Follow "Connect GitHub" below.
+
+**B. By hand.** In Supabase, open **SQL Editor > New query**, paste the whole of `supabase/setup.sql` and press **Run**. It works only on an empty project, and changes nothing if any part fails. The result should read `MFV database ready: 19 tables`. This sets up the database only, not the server functions.
+
+Then run this once, so the database can call the server functions:
+
+```sql
+select private.set_project_url('https://gwhjlmlameddcxyuaxwn.supabase.co');
+```
+
+## Connect GitHub
 
 Do these yourself. Keep keys and passwords out of the code and out of chat.
 
-1. Sign up at supabase.com and create a project named `mfv-staging`. Choose a region near your users, generate a strong database password and save it in a password manager.
+1. Have the project's database password ready. If you don't have it, reset it in Supabase under **Database > Settings**.
 2. In Supabase, open your account's **Access Tokens** page and create a token.
 3. In GitHub, open the `mfv` repository, then **Settings > Environments**, and create an environment named `staging`. Add:
 
@@ -28,7 +45,7 @@ Do these yourself. Keep keys and passwords out of the code and out of chat.
 | --- | --- | --- |
 | Secret | `SUPABASE_ACCESS_TOKEN` | The token from step 2 |
 | Secret | `SUPABASE_DB_PASSWORD` | The password from step 1 |
-| Variable | `SUPABASE_PROJECT_ID` | The project ID (the letters in the project's web address) |
+| Variable | `SUPABASE_PROJECT_ID` | `gwhjlmlameddcxyuaxwn` |
 
 4. Push the code to a branch named `staging`. If the tests pass, GitHub applies the migrations to the staging project.
 

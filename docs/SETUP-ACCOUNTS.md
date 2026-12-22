@@ -62,7 +62,9 @@ Create a Cloudflare Turnstile widget for the site. Put its secret in Supabase's 
 
 ## 6. Turn accounts on
 
-Put the project address and the **publishable** key (`sb_publishable_...`) in `js/config.js`. Both are safe to publish. Accounts appear on the site once both are filled in.
+The project address and publishable key are already in `js/config.js`. Both are safe to publish. On `localhost` accounts are on, so you can test. On the public site they stay off until you change `live` to `true` in that file. Do that only after the checks below pass.
+
+MFV has no build step, so it does not read `.env.local`. That file is kept only for tools that expect it, and Git ignores it.
 
 ## Check on staging
 
@@ -73,6 +75,10 @@ Put the project address and the **publishable** key (`sb_publishable_...`) in `j
 - Delete the account and confirm it can't sign in.
 - Set `signups_enabled` to `false` in `platform_settings`, and confirm registration is refused.
 
+- Sign in with "Keep me signed in" unticked, and check that closing the tab signs you out.
+- Add, change and remove a profile picture.
+- Under Security, sign out one other device.
+- In the admin app, pause a tool, and check the site shows it as paused within five minutes.
 - Convert a file while signed in, and check it appears under Conversions. Turn history off and check the next one does not.
 - Change the password with the site open in another tab. The Notifications badge should go up by itself.
 - Open a support request and reply to it.

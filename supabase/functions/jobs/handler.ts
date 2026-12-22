@@ -6,17 +6,24 @@ import { storage } from "../_shared/storage.ts";
 
 type Call = ReturnType<typeof admin>;
 
-async function clean(call: Call, s3: NonNullable<ReturnType<typeof storage>>, until: number) {
+/** Profile pictures are in Supabase Storage, which deletes files only through its own API. Returns the keys that are certainly gone. */
+async function removeAvatars(call: Call, keys: string[]) {
+  const r = await call("DELETE", "/storage/v1/object/avatars", { prefixes: keys.map((k) => k.slice("avatars/".length)) }).catch(() => null);
+  return r?.ok ? keys : [];
+}
+
+async function clean(call: Call, s3: ReturnType<typeof storage>, until: number) {
   let deleted = 0, failed = 0;
   while (Date.now() < until) {
     const keys: string[] = await rpc(call, "take_storage_deletions", { p_limit: 50 });
     if (!keys.length) break;
-    const gone = await s3.remove(keys);
+    const pictures = keys.filter((k) => k.startsWith("avatars/")), files = keys.filter((k) => !k.startsWith("avatars/"));
+    const gone = [...(pictures.length ? await removeAvatars(call, pictures) : []), ...(s3 && files.length ? await s3.remove(files) : [])];
     if (gone.length) await rpc(call, "finish_storage_deletions", { p_keys: gone });
     deleted += gone.length; failed += keys.length - gone.length;
   }
   if (failed) console.error(`${failed} stored files could not be deleted; they will be tried again`);
-  return { deleted, failed };
+  return s3 || deleted || failed ? { deleted, failed } : null;
 }
 
 async function mail(call: Call, env: Env, f: Fetch, until: number, gap: number) {
@@ -45,7 +52,7 @@ export async function handle(req: Request, env: Env, f: Fetch = fetch, gap = 600
   } catch { return json(500, { error: "The job failed" }); }
   // Each part runs even if the other is not set up or fails.
   const s3 = storage(env, f), until = Date.now() + 15000, ready = !!(env("RESEND_API_KEY") && env("EMAIL_FROM"));
-  const parts = await Promise.allSettled([s3 ? clean(call, s3, until) : null, ready ? mail(call, env, f, until, gap) : null]);
+  const parts = await Promise.allSettled([clean(call, s3, until), ready ? mail(call, env, f, until, gap) : null]);
   for (const p of parts) if (p.status === "rejected") console.error(p.reason instanceof Error ? p.reason.message : "error");
   const [files, emails] = parts.map((p) => p.status === "fulfilled" ? p.value ?? "not set up" : "failed");
   return json(parts.some((p) => p.status === "rejected") ? 500 : 200, { files, emails });

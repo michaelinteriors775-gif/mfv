@@ -50,7 +50,7 @@ async function run(req: Request, env: Env, f: Fetch): Promise<unknown> {
     const r = await call("GET", "/rest/v1/platform_settings?is_public=eq.true&select=key,value");
     if (!r.ok) throw new Error("settings: " + r.status);
     const v = Object.fromEntries((await r.json()).map((x: { key: string; value: unknown }) => [x.key, x.value]));
-    return { cloud: !!s3, limits: { maxTransferBytes: Number(v.transfer_max_mb ?? 100) * 1048576, maxFiles: v.transfer_max_files ?? 20, expiryHours: v.transfer_expiry_hours ?? [1, 24] } };
+    return { cloud: !!s3 && v.transfer_enabled !== false && v.maintenance_mode !== true, limits: { maxTransferBytes: Number(v.transfer_max_mb ?? 100) * 1048576, maxFiles: v.transfer_max_files ?? 20, expiryHours: v.transfer_expiry_hours ?? [1, 24] } };
   }
   if (!s3) throw new Refused(503, "Cloud transfers are not set up on this server yet. Direct transfers still work.");
 

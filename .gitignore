@@ -8,3 +8,7 @@ Thumbs.db
 
 # Promo video sources and renders (not part of the site)
 promo/
+
+# Local environment values
+.env
+.env.*

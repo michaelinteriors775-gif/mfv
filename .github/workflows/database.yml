@@ -28,6 +28,14 @@ jobs:
       - name: Run the access tests
         if: ${{ !cancelled() && steps.start.outcome == 'success' }}  # still runs if the function check fails
         run: bash .github/report.sh "Access tests" supabase test db
+      - name: Check that the one-file setup matches the migrations
+        run: bash .github/report.sh "Setup file" bash -c "bash supabase/build-setup.sh && git diff --exit-code --stat supabase/setup.sql"
+      - name: Set up an empty database from that one file and test it again
+        run: |
+          mv supabase/migrations /tmp/migrations && mkdir supabase/migrations
+          bash .github/report.sh "Empty database" supabase db reset
+          bash .github/report.sh "Setup file run" psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -q -f supabase/setup.sql
+          bash .github/report.sh "Tests after setup file" supabase test db
 
   functions:
     name: Server functions

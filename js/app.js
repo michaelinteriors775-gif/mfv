@@ -47,14 +47,18 @@
     const [a, b, c2] = hash.split('/');
     let title = 'Free online file converter';
     main.classList.remove('enter'); void main.offsetWidth; main.classList.add('enter');
-    if (!a) S.pages.home(main);
+    const K = S.controls; K.refresh(moved);
+    if ((!a || a === 'tools') && K.blocked(main)) title = 'Back soon';
+    else if (!a) S.pages.home(main);
     else if (a === 'tools') { S.pages.tools(main, b); const c = S.categories.find(x => x.id === b); title = c ? (b === 'compress' ? 'Compression centre' : c.name) : 'All tools'; }
+    else if ((a === 'transfer' && b !== 'links' || a === 'receive') && K.blocked(main, 'transfer')) title = 'Transfers are paused';
     else if (a === 'transfer') { S.pages.transfer(main, b === 'receive' || b === 'links' ? b : 'send'); title = b === 'receive' ? 'Receive files' : b === 'links' ? 'My links' : 'Send files · Transfer'; }
     else if (a === 'get') { S.pages.transfer(main, 'get', b); title = 'Files for you'; }
     else if (a === 'receive') { S.pages.transfer(main, 'receive', b); title = 'Receive files'; }
     else if (a === 'tool') {
       const t = S.toolById(b);
-      if (t) { S.renderTool(main, t); title = t.name + ' – free, private, in your browser'; } else S.pages.notFound(main);
+      if (t && K.blocked(main, 'tool', t)) title = t.name + ' is paused';
+      else if (t) { S.renderTool(main, t); title = t.name + ' – free, private, in your browser'; } else S.pages.notFound(main);
     }
     else if (S.pages[a] && a !== 'home' && a !== 'notFound' && a !== 'tools' && a !== 'transfer') { S.pages[a](main, b, c2); title = TITLES[a] || a; }
     else { S.pages.notFound(main); title = 'Not found'; }
@@ -79,14 +83,11 @@
 
   function closeDrawer() { const d = $('#drawer'); if (d) { d.hidden = true; $('.menu-btn').setAttribute('aria-expanded', 'false'); } }
 
-  /* A message from the site's owner, set in the admin app. Only asked for once the platform is connected. */
-  async function siteMessage() {
-    const P = S.platform; if (!P.supabaseUrl || !P.supabaseKey) return;
-    try {
-      const r = await fetch(P.supabaseUrl + '/rest/v1/platform_settings?key=eq.maintenance_message&select=value', { headers: { apikey: P.supabaseKey } });
-      const t = r.ok && ((await r.json())[0] || {}).value; if (typeof t !== 'string' || !t.trim()) return;
-      const p = document.createElement('p'); p.className = 'site-msg'; p.setAttribute('role', 'status'); p.textContent = t; $('.site-head').before(p);
-    } catch (e) { /* the site works without it */ }
+  /* A switch in the admin app moved. Redraw, unless someone is in the middle of something: they see it on the next page. */
+  function moved() {
+    if (!['', 'tools', 'tool', 'transfer', 'about', 'help', 'formats'].includes(location.hash.replace(/^#\/?/, '').split('/')[0])) return;
+    const busy = $('.tool-body:not([data-stage="empty"]), .ws:not([data-state="idle"]), .qt-files, .qt-qr, .qt-prog, .qt-results, form');
+    if (!busy) { S._skipScroll = true; route(); }
   }
 
   function boot() {
@@ -107,7 +108,7 @@
     addEventListener('drop', e => { if (!e.target.closest || !e.target.closest('.dropzone')) { e.preventDefault(); const dz = $('.dropzone:not([hidden])'); if (dz && e.dataTransfer.files.length) { const ev = new DragEvent('drop', { dataTransfer: e.dataTransfer, bubbles: true, cancelable: true }); dz.dispatchEvent(ev); } } });
     addEventListener('hashchange', route);
     S.auth.start();
-    siteMessage();
+    S.controls.start(moved);
     route();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

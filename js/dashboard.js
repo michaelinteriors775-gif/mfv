@@ -15,13 +15,13 @@
     return new Error(/fetch|network/i.test(e.message || '') && !e.code ? 'Could not reach the account service. Check your connection and try again.' : /^PGRST30/.test(e.code) ? 'Please sign in again.' : e.code === '42501' ? 'Your account can’t do that at the moment.' : 'Something went wrong. Please try again.');
   }
 
-  D.SECTIONS = [['history', 'Conversions', 'refresh'], ['transfers', 'Transfers', 'transfer'], ['notifications', 'Notifications', 'info'], ['activity', 'Activity', 'clock'], ['support', 'Support', 'mail'], ['profile', 'Profile', 'grip'], ['privacy', 'Privacy', 'shield'], ['security', 'Security', 'lock']];
+  D.SECTIONS = [['overview', 'Overview', 'layers'], ['history', 'Conversions', 'refresh'], ['transfers', 'Transfers', 'transfer'], ['notifications', 'Notifications', 'info'], ['activity', 'Activity', 'clock'], ['support', 'Support', 'mail'], ['profile', 'Profile', 'grip'], ['privacy', 'Privacy', 'shield'], ['security', 'Security', 'lock']];
 
   /* ---------- settings and history ---------- */
   let settings = null;
   D.forget = () => { settings = null; unread(0); if (live) { live(); live = null; } };
   D.settings = async function () {
-    if (!settings || settings.user_id !== uid()) settings = (await db(c => c.from('user_settings').select('user_id,save_history,save_file_names,email_announcements').eq('user_id', uid()).single())).data;
+    if (!settings || settings.user_id !== uid()) settings = (await db(c => c.from('user_settings').select('user_id,save_history,save_file_names,email_announcements,email_support,notify_transfers').eq('user_id', uid()).single())).data;
     return settings;
   };
   /* Called after each conversion. Only for signed-in people, and only what their privacy settings allow. */
@@ -30,7 +30,7 @@
     try {
       const s = await D.settings(); if (!s.save_history) return;
       const sum = l => l.reduce((n, f) => n + ((f && f.size) || 0), 0);
-      const row = { tool, file_count: Math.min(files.length, 1000), bytes_in: sum(files), bytes_out: sum(results.map(r => r.blob)), status: 'completed' };
+      const row = { tool, file_count: Math.min(files.length, 1000), bytes_in: sum(files), bytes_out: sum(results.map(r => r.blob)), status: results.length ? 'completed' : 'failed' };
       if (s.save_file_names) row.file_names = files.slice(0, 20).map(f => f.name.slice(0, 200));
       await db(c => c.from('conversion_history').insert(row));
     } catch (e) { console.warn('History was not saved:', e.message); }
@@ -82,13 +82,43 @@
   }
 
   /* ---------- sections ---------- */
+  D.overview = async function (m) {
+    m.innerHTML = loading;
+    const [s, p] = await Promise.all([db(c => c.rpc('my_stats')), db(c => c.from('profiles').select('display_name,avatar_path').eq('id', uid()).single())]);
+    if (!m.isConnected) return;
+    const t = s.data, fig = (n, l, href) => '<a class="st" href="#/account/' + href + '"><b>' + n + '</b><span>' + l + '</span></a>', n = x => Number(x).toLocaleString();
+    m.innerHTML = '<div class="ac-me">' + face(p.data.display_name) + '<div><h2 class="h-md">' + esc(p.data.display_name || 'Welcome') + '</h2><p class="muted">' + esc(A.user.email) + '</p></div></div>' +
+      '<div class="card ac-stats">' + fig(n(t.conversions), t.conversions === 1 ? 'conversion' : 'conversions', 'history') + fig(n(t.files), 'files converted, ' + S.bytes(Number(t.bytes)), 'history') + fig(n(t.transfers), t.transfers === 1 ? 'transfer' : 'transfers', 'transfers') + fig(n(t.links_active), 'active links', 'transfers') + fig(n(A.unread || 0), 'unread notifications', 'notifications') + fig(n(t.support_open), 'open requests', 'support') + '</div>' +
+      '<div class="ac-head"><h3 class="h-sm">Recently used tools</h3></div>' + (t.tools.length ? '<ul class="card dl">' + t.tools.map(x => { const k = S.toolById(x.tool); return '<li><div><p class="dl-t">' + (k ? '<a href="#/tool/' + k.id + '">' + esc(k.name) + '</a>' : esc(x.tool)) + '</p><p class="muted sm">Used ' + plural(x.count, 'time') + ' · last ' + when(x.last) + '</p></div></li>'; }).join('') + '</ul>'
+        : empty('Nothing here yet', 'Tools you use while signed in will be listed here.', '<p><a class="btn btn-primary" href="#/">Convert a file</a></p>')) +
+      (t.failed ? '<p class="muted sm">' + plural(t.failed, 'conversion') + ' did not finish.</p>' : '');
+    if (p.data.avatar_path) showFace(m);
+  };
+
+  /* ---------- profile picture: private, so it is fetched with the session and shown from memory ---------- */
+  const face = name => '<span class="ac-face" data-face aria-hidden="true">' + esc((name || A.user.email).trim().charAt(0).toUpperCase()) + '</span>';
+  const facePath = () => uid() + '/avatar.jpg';
+  async function showFace(m) {
+    try {
+      const b = (await db(c => c.storage.from('avatars').download(facePath()))).data, box = $('[data-face]', m); if (!box) return;
+      const url = URL.createObjectURL(b), i = new Image(); i.alt = ''; i.onload = i.onerror = () => URL.revokeObjectURL(url); i.src = url; box.replaceChildren(i);
+    } catch (e) { /* the initial stays */ }
+  }
+  /* Crops to a square and redraws it small, which also drops hidden details such as where a photo was taken. */
+  async function smallPicture(file) {
+    let img; try { img = await createImageBitmap(file); } catch (e) { throw new Error('That picture could not be read. Choose a JPG, PNG or WEBP.'); }
+    const n = Math.min(img.width, img.height), c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 256;
+    x.fillStyle = '#fff'; x.fillRect(0, 0, 256, 256); x.drawImage(img, (img.width - n) / 2, (img.height - n) / 2, n, n, 0, 0, 256, 256); img.close();
+    return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('That picture could not be read.')), 'image/jpeg', .85));
+  }
+
   D.history = async function (m) {
     m.innerHTML = '<div class="ac-head"><div><h2 class="h-md">Conversions</h2><p class="muted">What you converted, not the files themselves. Those never leave your device.</p></div><button class="btn btn-ghost btn-sm" data-clear hidden>' + icon('trash') + 'Clear all</button></div><div class="ac-list-box"></div>';
     const box = $('.ac-list-box', m), clear = $('[data-clear]', m);
     let off = false; try { off = !(await D.settings()).save_history; } catch (e) { /* the list reports errors */ }
-    await list(box, c => c.from('conversion_history').select('id,tool,file_count,bytes_in,bytes_out,file_names,created_at').eq('user_id', uid()).order('created_at', { ascending: false }).order('id', { ascending: false }), r => {
+    await list(box, c => c.from('conversion_history').select('id,tool,file_count,bytes_in,bytes_out,status,file_names,created_at').eq('user_id', uid()).order('created_at', { ascending: false }).order('id', { ascending: false }), r => {
       const t = S.toolById(r.tool);
-      return '<li data-id="' + Number(r.id) + '"><div><p class="dl-t">' + (t ? '<a href="#/tool/' + t.id + '">' + esc(t.name) + '</a>' : esc(r.tool)) + '</p><p class="muted sm">' + plural(r.file_count, 'file') + ' · ' + S.bytes(r.bytes_in) + ' to ' + S.bytes(r.bytes_out) + ' · ' + when(r.created_at) + '</p>' +
+      return '<li data-id="' + Number(r.id) + '"><div><p class="dl-t">' + (t ? '<a href="#/tool/' + t.id + '">' + esc(t.name) + '</a>' : esc(r.tool)) + '</p><p class="muted sm">' + plural(r.file_count, 'file') + ' · ' + (r.status === 'failed' ? S.bytes(r.bytes_in) + ' · <b>Did not finish</b>' : S.bytes(r.bytes_in) + ' to ' + S.bytes(r.bytes_out)) + ' · ' + when(r.created_at) + '</p>' +
         (Array.isArray(r.file_names) && r.file_names.length ? '<p class="sm dl-n">' + esc(r.file_names.join(', ')) + '</p>' : '') + '</div><button class="icon-btn" data-del aria-label="Remove this entry">' + icon('x') + '</button></li>';
     }, empty(off ? 'History is off' : 'Nothing here yet', off ? 'Turn it on under Privacy to keep a list of what you convert.' : 'Files you convert while signed in will be listed here.', '<p><a class="btn btn-primary" href="' + (off ? '#/account/privacy' : '#/') + '">' + (off ? 'Open Privacy' : 'Convert a file') + '</a></p>'));
     if (!m.isConnected) return;
@@ -131,7 +161,12 @@
   };
 
   D.notifications = async function (m) {
-    m.innerHTML = '<div class="ac-head"><h2 class="h-md">Notifications</h2><button class="btn btn-ghost btn-sm" data-all' + (A.unread ? '' : ' hidden') + '>' + icon('check') + 'Mark all as read</button></div><div class="ac-list-box"></div>';
+    m.innerHTML = '<div class="ac-head"><h2 class="h-md">Notifications</h2><button class="btn btn-ghost btn-sm" data-all' + (A.unread ? '' : ' hidden') + '>' + icon('check') + 'Mark all as read</button></div><div class="ac-list-box"></div><h3 class="h-sm">What we tell you about</h3><div class="card ac-list ac-choice"></div><p class="muted sm">Security alerts and messages about your account are always sent.</p>';
+    D.settings().then(s => {
+      const k = $('.ac-choice', m); if (!k) return;
+      k.innerHTML = sw(s, 'notify_transfers', 'First download of a link', 'A notification here when someone first downloads files you shared.') + sw(s, 'email_support', 'Email me when support replies', 'The reply also appears here.') + sw(s, 'email_announcements', 'Email me about new features', 'Off unless you want it. You can unsubscribe from any of these emails.');
+      saveSwitches(k, s);
+    }).catch(() => { /* the list below reports errors */ });
     const box = $('.ac-list-box', m), all = $('[data-all]', m);
     all.onclick = async () => { all.disabled = true; try { await db(c => c.from('notifications').update({ read_at: new Date().toISOString() }).eq('user_id', uid()).is('read_at', null)); unread(0); D.notifications(m); } catch (e) { all.disabled = false; S.toast(A.explain(e), 'err'); } };
     await list(box, c => c.from('notifications').select('id,title,body,link,read_at,created_at').eq('user_id', uid()).order('created_at', { ascending: false }).order('id', { ascending: false }), r =>
@@ -143,7 +178,7 @@
     });
   };
 
-  const DID = { 'account.created': 'Account created', 'account.verified': 'Email confirmed', 'account.signed_in': 'Signed in', 'account.password_changed': 'Password changed', 'account.email_changed': 'Email address changed' };
+  const DID = { 'account.created': 'Account created', 'account.verified': 'Email confirmed', 'account.signed_in': 'Signed in', 'account.password_changed': 'Password changed', 'account.email_changed': 'Email address changed', 'account.session_ended': 'Signed out another device' };
   D.activity = m => {
     m.innerHTML = '<div class="ac-head"><div><h2 class="h-md">Activity</h2><p class="muted">Sign-ins and account changes from the last 90 days. See something that wasn’t you? <a href="#/account/security">Change your password</a>.</p></div></div><div class="ac-list-box"></div>';
     return list($('.ac-list-box', m), c => c.from('user_activity').select('id,action,created_at').eq('user_id', uid()).order('created_at', { ascending: false }).order('id', { ascending: false }),
@@ -161,13 +196,28 @@
 
   D.profile = async function (m) {
     m.innerHTML = loading;
-    const [p, pr] = await Promise.all([db(c => c.from('profiles').select('display_name,created_at').eq('id', uid()).single()), db(c => c.from('user_preferences').select('default_expiry_hours').eq('user_id', uid()).single())]);
+    const [p, pr] = await Promise.all([db(c => c.from('profiles').select('display_name,avatar_path,created_at').eq('id', uid()).single()), db(c => c.from('user_preferences').select('default_expiry_hours').eq('user_id', uid()).single())]);
     if (!m.isConnected) return;
     const conf = await S.cloud.config(), opts = conf.limits.expiryHours, cur = pr.data.default_expiry_hours;
     if (!m.isConnected) return;
     m.innerHTML = '<div class="ac-head"><div><h2 class="h-md">Profile</h2><p class="muted">Member since ' + new Date(p.data.created_at).toLocaleDateString(undefined, { dateStyle: 'long' }) + '</p></div></div>' +
+      '<div class="card ac-pic">' + face(p.data.display_name) + '<div><h3 class="h-sm">Picture</h3><p class="muted sm">Only you can see it. It is stored with your account.</p><div class="row-gap"><button class="btn btn-ghost btn-sm" data-pic>' + icon('upload') + (p.data.avatar_path ? 'Change' : 'Add a picture') + '</button>' + (p.data.avatar_path ? '<button class="btn btn-ghost btn-sm" data-nopic>' + icon('trash') + 'Remove</button>' : '') + '</div><input type="file" accept="image/jpeg,image/png,image/webp" hidden></div></div>' +
       form('<div class="ac-f"><label class="lbl" for="name">Name</label><input class="input" id="name" name="name" maxlength="80" autocomplete="name" value="' + esc(p.data.display_name || '') + '"><p class="muted sm">Only you and our support team see this.</p></div>' +
         (!conf.cloud ? '' : '<fieldset class="ac-f ac-set"><legend class="lbl">Delete my cloud links after</legend><div class="seg">' + opts.map(h => '<label><input type="radio" name="hours" value="' + h + '"' + (h === cur ? ' checked' : '') + '><span>' + (h === 1 ? '1 hour' : h + ' hours') + '</span></label>').join('') + '</div><p class="muted sm">You can still change this for each link.</p></fieldset>'), 'Save');
+    if (p.data.avatar_path) showFace(m);
+    const pick = $('.ac-pic input', m), add = $('[data-pic]', m), drop = $('[data-nopic]', m);
+    add.onclick = () => pick.click();
+    pick.onchange = async () => {
+      const f = pick.files[0]; pick.value = ''; if (!f) return; add.disabled = true;
+      try {
+        const b = await smallPicture(f);
+        await db(c => c.storage.from('avatars').upload(facePath(), b, { upsert: true, contentType: 'image/jpeg', cacheControl: '0' }));
+        await db(c => c.from('profiles').update({ avatar_path: facePath() }).eq('id', uid())); S.toast('Picture saved', 'ok'); D.profile(m).catch(() => {});
+      } catch (e) { add.disabled = false; S.toast(A.explain(e), 'err'); }
+    };
+    if (drop) drop.onclick = () => sure(drop, 'Click again to remove', async () => {
+      await db(c => c.storage.from('avatars').remove([facePath()])); await db(c => c.from('profiles').update({ avatar_path: null }).eq('id', uid())); S.toast('Picture removed', 'ok'); D.profile(m).catch(() => {});
+    });
     submit($('form', m), async v => {
       await db(c => c.from('profiles').update({ display_name: v.get('name').trim() || null }).eq('id', uid()));
       if (v.get('hours')) { await db(c => c.from('user_preferences').update({ default_expiry_hours: +v.get('hours') }).eq('user_id', uid())); }
@@ -180,25 +230,28 @@
     try { return (await db(c => c.from('user_preferences').select('default_expiry_hours').eq('user_id', uid()).single())).data.default_expiry_hours; } catch (e) { return null; }
   };
 
+  const sw = (s, k, t, d) => '<label class="ac-sw"><input type="checkbox" name="' + k + '"' + (s[k] ? ' checked' : '') + '><span><b>' + t + '</b><span class="muted">' + d + '</span></span></label>';
+  function saveSwitches(box, s, then) {
+    box.onchange = async e => {
+      const x = e.target, k = x.name; if (!(k in s)) return; x.disabled = true;
+      try { await db(c => c.from('user_settings').update({ [k]: x.checked }).eq('user_id', uid())); s[k] = x.checked; S.toast('Saved', 'ok'); } catch (err) { x.checked = !x.checked; S.toast(A.explain(err), 'err'); }
+      x.disabled = false; if (then) then();
+    };
+  }
   D.privacy = async function (m) {
     m.innerHTML = loading; const s = await D.settings(); if (!m.isConnected) return;
-    const sw = (k, t, d) => '<label class="ac-sw"><input type="checkbox" name="' + k + '"' + (s[k] ? ' checked' : '') + '><span><b>' + t + '</b><span class="muted">' + d + '</span></span></label>';
     m.innerHTML = '<div class="ac-head"><div><h2 class="h-md">Privacy</h2><p class="muted">Changes are saved straight away.</p></div></div><div class="card ac-list">' +
-      sw('save_history', 'Keep my history', 'Conversions and transfers: the tool, number of files, sizes and time. Never the files.') + sw('save_file_names', 'Include file names in my history', 'Off unless you want it. Names can reveal what a file is about.') + sw('email_announcements', 'Email me about new features', 'Off unless you want it. You can unsubscribe from any of these emails.') + '</div>' +
+      sw(s, 'save_history', 'Keep my history', 'Conversions and transfers: the tool, number of files, sizes and time. Never the files.') + sw(s, 'save_file_names', 'Include file names in my history', 'Off unless you want it. Names can reveal what a file is about.') + '</div>' +
       '<div class="card ac-list"><section class="ac-row"><div><h3 class="h-sm">Download my data</h3><p class="muted">Everything saved with your account, in one file.</p></div><button class="btn btn-ghost" data-export>' + icon('download') + 'Download</button></section>' +
       '<section class="ac-row"><div><h3 class="h-sm">Delete my account</h3><p class="muted">Removes your account and everything saved with it.</p></div><a class="btn btn-ghost" href="#/account/security">Go to Security</a></section></div>';
     const names = $('[name=save_file_names]', m); names.disabled = !s.save_history;
-    m.onchange = async e => {
-      const x = e.target, k = x.name; if (!(k in s)) return; x.disabled = true;
-      try { await db(c => c.from('user_settings').update({ [k]: x.checked }).eq('user_id', uid())); s[k] = x.checked; S.toast('Saved', 'ok'); } catch (err) { x.checked = !x.checked; S.toast(A.explain(err), 'err'); }
-      x.disabled = false; names.disabled = !s.save_history;
-    };
+    saveSwitches(m, s, () => { names.disabled = !s.save_history; });
     $('[data-export]', m).onclick = async e => { const b = e.currentTarget; b.disabled = true; try { await exportAll(); } catch (err) { S.toast(A.explain(err), 'err'); } b.disabled = false; };
   };
   async function exportAll() {
     const out = { exported_at: new Date().toISOString(), email: A.user.email };
     const T = [['profiles', 'id', 'id'], ['user_preferences', 'user_id', 'user_id'], ['user_settings', 'user_id', 'user_id'], ['user_activity', 'user_id', 'id'], ['conversion_history', 'user_id', 'id'], ['notifications', 'user_id', 'id'],
-      ['transfer_sessions', 'owner_id', 'id', 'id,method,status,file_count,total_bytes,downloads,created_at,expires_at,ended_at,files:transfer_files(name,size,mime)'], ['support_requests', 'user_id', 'id', 'id,subject,status,created_at,messages:support_messages(body,created_at,author_id,internal)']];
+      ['transfer_sessions', 'owner_id', 'id', 'id,method,status,file_count,total_bytes,downloads,created_at,expires_at,ended_at,files:transfer_files(name,size,mime)'], ['support_requests', 'user_id', 'id', 'id,subject,category,status,created_at,messages:support_messages(body,created_at,author_id,internal)']];
     for (const [t, own, key, cols] of T) {
       out[t] = [];
       for (let from = 0; ; from += 200) { const r = (await db(c => c.from(t).select(cols || '*').eq(own, uid()).order(key).range(from, from + 199))).data; out[t].push(...r); if (r.length < 200) break; }
@@ -208,17 +261,18 @@
   }
 
   const STATE = { open: 'Open', pending: 'Waiting for you', resolved: 'Resolved', closed: 'Closed' };
+  const ABOUT = { general: 'General question', conversion: 'Converting files', transfer: 'Sending files', account: 'My account', privacy: 'Privacy', bug: 'Something is broken' };
   D.support = async function (m, id) {
     if (id) return thread(m, id);
     m.innerHTML = '<div class="ac-head"><div><h2 class="h-md">Support</h2><p class="muted">Ask us anything about MFV. Please don’t include passwords or private files.</p></div><button class="btn btn-primary btn-sm" data-new>' + icon('plus') + 'New request</button></div><div class="ac-new"></div><div class="ac-list-box"></div>';
     $('[data-new]', m).onclick = () => {
       const n = $('.ac-new', m); if (n.innerHTML) { n.innerHTML = ''; return; }
-      n.innerHTML = form('<div class="ac-f"><label class="lbl" for="subject">Subject</label><input class="input" id="subject" name="subject" maxlength="200"></div><div class="ac-f"><label class="lbl" for="body">What’s happening?</label><textarea class="input ac-ta" id="body" name="body" maxlength="5000" rows="6"></textarea></div>', 'Send');
-      $('#subject', n).focus();
-      submit($('form', n), async v => { const r = await db(c => c.rpc('create_support_request', { p_subject: v.get('subject'), p_body: v.get('body') })); S.toast('Sent', 'ok'); location.hash = '#/account/support/' + r.data; });
+      n.innerHTML = form('<div class="ac-f"><label class="lbl" for="category">What is it about?</label><select class="input" id="category" name="category">' + Object.entries(ABOUT).map(([k, t]) => '<option value="' + k + '">' + t + '</option>').join('') + '</select></div><div class="ac-f"><label class="lbl" for="subject">Subject</label><input class="input" id="subject" name="subject" maxlength="200"></div><div class="ac-f"><label class="lbl" for="body">What’s happening?</label><textarea class="input ac-ta" id="body" name="body" maxlength="5000" rows="6"></textarea></div>', 'Send');
+      $('#category', n).focus();
+      submit($('form', n), async v => { const r = await db(c => c.rpc('create_support_request', { p_subject: v.get('subject'), p_body: v.get('body'), p_category: v.get('category') })); S.toast('Sent', 'ok'); location.hash = '#/account/support/' + r.data; });
     };
-    await list($('.ac-list-box', m), c => c.from('support_requests').select('id,subject,status,updated_at').eq('user_id', uid()).order('updated_at', { ascending: false }).order('id'),
-      r => '<li><div><p class="dl-t"><a href="#/account/support/' + esc(r.id) + '">' + esc(r.subject) + '</a></p><p class="muted sm">' + when(r.updated_at) + '</p></div><span class="ac-tag">' + (STATE[r.status] || '') + '</span></li>', empty('No requests', 'When you contact support, the conversation stays here.'));
+    await list($('.ac-list-box', m), c => c.from('support_requests').select('id,subject,category,status,updated_at').eq('user_id', uid()).order('updated_at', { ascending: false }).order('id'),
+      r => '<li><div><p class="dl-t"><a href="#/account/support/' + esc(r.id) + '">' + esc(r.subject) + '</a></p><p class="muted sm">' + (ABOUT[r.category] ? ABOUT[r.category] + ' · ' : '') + when(r.updated_at) + '</p></div><span class="ac-tag">' + (STATE[r.status] || '') + '</span></li>', empty('No requests', 'When you contact support, the conversation stays here.'));
   };
   async function thread(m, id) {
     m.innerHTML = loading;

@@ -985,3 +985,20 @@ body.modal-open { overflow: hidden; }
   .hero h1 .ln > span, .netlog li { opacity: 1; transform: none; }
   .wr-head .okm path, .done-ic .ic path, .done-ic .ic polyline { stroke-dashoffset: 0; }
 }
+.ac-tick { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; }
+.ac-tick input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent); flex: none; }
+.ac-tick a { text-decoration: underline; text-underline-offset: 3px; }
+.ac-me, .ac-pic { display: flex; gap: 18px; align-items: center; }
+.ac-me > div, .ac-pic > div { min-width: 0; overflow-wrap: anywhere; }
+.ac-pic { padding: 22px 24px; }
+.ac-pic .row-gap { margin-top: 12px; }
+.ac-face { flex: none; width: 64px; height: 64px; display: grid; place-items: center; overflow: hidden; background: var(--ink); color: var(--paper); font-size: 28px; font-weight: 700; border-radius: 2px; }
+.ac-face img { width: 100%; height: 100%; object-fit: cover; }
+.ac-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--line); overflow: hidden; }
+.ac-stats .st { display: grid; gap: 2px; align-content: start; padding: 18px 20px; background: var(--card); }
+.ac-stats .st:hover { background: var(--paper-2); }
+.ac-stats b { font-size: 30px; line-height: 1.15; font-stretch: 82%; }
+.ac-stats span { color: var(--muted); font-size: 14px; }
+.ac-dev { grid-column: 1 / -1; margin-top: 8px; }
+.ac-dev li { padding: 12px 0; }
+@media (max-width: 560px) { .ac-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

@@ -24,7 +24,7 @@ select is_empty($$ select table_name, privilege_type from information_schema.tab
 select set_eq($$ select (table_name || '.' || column_name)::text collate "default" from information_schema.column_privileges
   where grantee = 'authenticated' and table_schema = 'public' and privilege_type = 'UPDATE' $$,
   array['profiles.display_name','profiles.avatar_path','user_preferences.theme','user_preferences.language','user_preferences.default_expiry_hours',
-        'user_settings.save_history','user_settings.save_file_names','user_settings.email_security','user_settings.email_announcements','notifications.read_at'],
+        'user_settings.save_history','user_settings.save_file_names','user_settings.email_security','user_settings.email_announcements','user_settings.notify_transfers','user_settings.email_support','notifications.read_at'],
   'signed-in users can edit only these columns');
 
 select is_empty($$ select table_name, column_name from information_schema.column_privileges
@@ -38,7 +38,7 @@ select set_eq($$ select p.proname::text collate "default" from pg_proc p join pg
   where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute')
     and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e') $$,
   array['admin_set_user_status','admin_set_staff_role','admin_remove_staff','admin_set_setting','my_staff_access','create_support_request','reply_support_request','record_direct_transfer',
-        'admin_overview','admin_usage','admin_list_users','admin_people','admin_view_user','admin_delete_user','admin_revoke_transfer','admin_reply_support','admin_update_support','admin_notify_user','admin_announce'], 'signed-in users can call only these functions');
+        'admin_overview','admin_usage','admin_list_users','admin_people','admin_view_user','admin_delete_user','admin_revoke_transfer','admin_reply_support','admin_update_support','admin_notify_user','admin_announce','admin_health','my_sessions','end_my_session','my_stats'], 'signed-in users can call only these functions');
 
 select set_eq($$ select p.proname::text collate "default" from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'private' and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute')) $$,

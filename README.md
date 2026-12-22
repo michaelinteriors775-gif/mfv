@@ -16,7 +16,7 @@ The app is plain HTML, CSS and JavaScript with no build step. Browsers block som
 
 ## Deploy
 
-The site is static files, so any static host works. Accounts and cloud links switch on when `js/config.js` has a Supabase project. Routing uses `#/` hashes.
+The site is static files, so any static host works. Accounts and cloud links are on for `localhost`, and on the public site once `live` is `true` in `js/config.js`. Routing uses `#/` hashes.
 
 ## Structure
 
@@ -35,11 +35,12 @@ The site is static files, so any static host works. Accounts and cloud links swi
 | `js/transfer.js`, `js/transfer-ui.js` | Direct transfer engine; Send and Receive pages |
 | `js/cloud.js`, `js/cloud-ui.js` | Cloud link engine; upload, share, download and My links screens |
 | `js/account*.js`, `js/dashboard.js`, `js/config.js` | Accounts, dashboard, and the public Supabase settings |
+| `js/controls.js` | Applies the switches set in the admin app: paused tools, file types, limits, maintenance |
 | `supabase/migrations/`, `supabase/tests/` | Database, access rules and limits, with their tests |
 | `supabase/functions/` | Server code: `transfers`, `jobs` (cleanup and queued email), `track` (counters), `account`, `send-email`, `unsubscribe` |
 | `admin/` | Admin app, a separate site for staff ([docs/SETUP-ADMIN.md](docs/SETUP-ADMIN.md)) |
 
-To add a tool, add an entry in `js/tools.js`. The workspace UI is generated from its `options` list.
+To add a tool, add an entry in `js/tools.js`, and its name in `admin/tools.js`. The workspace UI is generated from its `options` list.
 
 ## Libraries
 

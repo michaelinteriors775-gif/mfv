@@ -94,7 +94,7 @@
 
   /* ---------- Frame ---------- */
   const NAV = [['overview', 'Overview', 'analytics.read'], ['users', 'Users', 'users.read'], ['transfers', 'Transfers', 'transfers.read'], ['support', 'Support', 'support.manage'], ['announce', 'Announcements', 'notifications.send'],
-    ['events', 'Security events', 'security.read'], ['audit', 'Audit log', 'audit.read'], ['staff', 'Staff', 'staff.read'], ['settings', 'Settings', 'settings.read']];
+    ['events', 'Security events', 'security.read'], ['audit', 'Audit log', 'audit.read'], ['staff', 'Staff', 'staff.read'], ['controls', 'Platform controls', 'settings.read'], ['health', 'System health', 'analytics.read'], ['settings', 'Settings', 'settings.read']];
   function shell() {
     app.innerHTML = '<div class="shell"><div class="side"><p class="brand">MFV <span>Admin</span></p><nav aria-label="Sections">' + NAV.filter(n => can.has(n[2])).map(n => '<a href="#/' + n[0] + '">' + n[1] + '</a>').join('') + '</nav><div class="who"><span><b>' + ROLES[role] + '</b><br>' + esc(me.email) + '</span><button class="btn s" data-out>Sign out</button></div></div><main id="main" tabindex="-1"></main></div>';
     $('[data-out]').onclick = signOut;
@@ -149,7 +149,7 @@
       const want = days; box.classList.add('busy');
       try {
         const u = await rpc('admin_usage', { p_days: want }); if (want !== days) return; box.innerHTML = '';
-        [['Conversions', 'conversions'], ['Direct transfers completed', 'direct_completed'], ['Cloud links shared', 'transfers_ready'], ['Cloud downloads', 'downloads']].forEach(([t, k]) => columns(box, t, u.days.map(d => [d.day, Number(d.metrics[k] || 0)])));
+        [['Conversions', 'conversions'], ['Failed conversions', 'conversions_failed'], ['Direct transfers completed', 'direct_completed'], ['Cloud links shared', 'transfers_ready'], ['Cloud downloads', 'downloads']].forEach(([t, k]) => columns(box, t, u.days.map(d => [d.day, Number(d.metrics[k] || 0)])));
         ranked(box, u.tools);
       } catch (e) { if (want === days) failed(box, e, usage); }
       box.classList.remove('busy');
@@ -157,7 +157,8 @@
     $('#days', m).onchange = e => { days = +e.target.value; usage(); };
     const [o] = await Promise.all([rpc('admin_overview'), usage()]);
     const fig = (label, value, sub, bad) => '<div><dt>' + label + '</dt><dd' + (bad ? ' class="bad"' : '') + '><b>' + value + '</b><small>' + (bad ? 'Needs attention. ' : '') + sub + '</small></dd></div>';
-    figs.innerHTML = fig('Accounts', num(o.users), num(o.users_new) + ' new in 7 days, ' + num(o.users_blocked) + ' blocked') + fig('Support waiting', num(o.support_open), 'open requests') + fig('Live cloud links', num(o.links_active), num(o.links_uploading) + ' still uploading') +
+    figs.innerHTML = fig('Accounts', num(o.users), num(o.users_new) + ' new in 7 days') + fig('Active today', num(o.users_active), 'signed in during the last 24 hours') + fig('Suspended', num(o.users_suspended), 'accounts') + fig('Banned', num(o.users_banned), 'accounts') +
+      fig('Conversions', num(o.conversions), 'finished, ' + num(o.conversions_failed) + ' failed') + fig('Transfers', num(o.transfers), 'completed, direct and by link') + fig('Support waiting', num(o.support_open), 'open requests') + fig('Live cloud links', num(o.links_active), num(o.links_uploading) + ' still uploading') +
       fig('Cloud storage used', bytes(o.storage_used), 'of ' + bytes(o.storage_cap) + (o.deletions_late ? '. ' + num(o.deletions_late) + ' files failed to delete' : ''), o.deletions_late > 0 || o.storage_used > .9 * o.storage_cap) +
       fig('Emails waiting', num(o.emails_queued), num(o.emails_failed) + ' failed in 7 days', o.emails_failed > 0);
   };
@@ -248,25 +249,25 @@
   };
 
   /* Support */
-  const SUP = { open: 'Open', pending: 'Waiting for user', resolved: 'Resolved', closed: 'Closed' }, PRI = { low: 'Low', normal: 'Normal', high: 'High', urgent: 'Urgent' };
+  const SUP = { open: 'Open', pending: 'Waiting for user', resolved: 'Resolved', closed: 'Closed' }, PRI = { low: 'Low', normal: 'Normal', high: 'High', urgent: 'Urgent' }, ABOUT = { general: 'General', conversion: 'Converting', transfer: 'Transfers', account: 'Account', privacy: 'Privacy', bug: 'Bug' };
   const supTag = s => '<span class="tag' + (s === 'open' ? ' warn' : '') + '">' + SUP[s] + '</span>', priTag = p => '<span class="tag' + (p === 'urgent' ? ' bad' : '') + '">' + PRI[p] + '</span>';
   VIEW.support = async function (m, id) {
     if (id) return request(m, id);
-    m.innerHTML = head('Support') + '<div class="bar"><label for="status">Show</label>' + select('status', 'Status', [...Object.entries(SUP), ['', 'All']], 'open') + '<label class="chk"><input type="checkbox" name="mine"> Assigned to me</label></div><div class="stack"></div>';
-    const go = () => { const s = $('#status', m).value, mine = $('[name=mine]', m).checked; return table($('.stack', m), ['Request', 'From', 'Priority', 'Status', 'Updated'], async o => {
-      let r = sb.from('support_requests').select('id,user_id,email,subject,status,priority,assigned_to,updated_at').order('priority', { ascending: false }).order('updated_at').order('id').range(o, o + PAGE - 1);
-      if (s) r = r.eq('status', s); if (mine) r = r.eq('assigned_to', me.id); r = await db(r); await people(r.flatMap(x => [x.user_id, x.assigned_to])); return r;
-    }, r => ['<a href="#/support/' + r.id + '">' + esc(r.subject) + '</a>' + (r.assigned_to ? '<small>' + (r.assigned_to === me.id ? 'Assigned to you' : 'Assigned to ' + esc(names.get(r.assigned_to) || 'someone')) + '</small>' : ''), r.user_id ? person(r.user_id) : esc(r.email), priTag(r.priority), supTag(r.status), when(r.updated_at)], s === 'open' && !mine ? 'No one is waiting. Nice.' : 'No requests match.'); };
+    m.innerHTML = head('Support') + '<div class="bar"><label for="status">Show</label>' + select('status', 'Status', [...Object.entries(SUP), ['', 'All']], 'open') + select('about', 'Category', [['', 'Any category'], ...Object.entries(ABOUT)], '') + '<label class="chk"><input type="checkbox" name="mine"> Assigned to me</label></div><div class="stack"></div>';
+    const go = () => { const s = $('#status', m).value, about = $('#about', m).value, mine = $('[name=mine]', m).checked; return table($('.stack', m), ['Request', 'From', 'Priority', 'Status', 'Updated'], async o => {
+      let r = sb.from('support_requests').select('id,user_id,email,subject,category,status,priority,assigned_to,updated_at').order('priority', { ascending: false }).order('updated_at').order('id').range(o, o + PAGE - 1);
+      if (s) r = r.eq('status', s); if (about) r = r.eq('category', about); if (mine) r = r.eq('assigned_to', me.id); r = await db(r); await people(r.flatMap(x => [x.user_id, x.assigned_to])); return r;
+    }, r => ['<a href="#/support/' + r.id + '">' + esc(r.subject) + '</a><small>' + esc(ABOUT[r.category] || '') + (r.assigned_to ? (r.assigned_to === me.id ? ' · Assigned to you' : ' · Assigned to ' + esc(names.get(r.assigned_to) || 'someone')) : '') + '</small>', r.user_id ? person(r.user_id) : esc(r.email), priTag(r.priority), supTag(r.status), when(r.updated_at)], s === 'open' && !mine && !about ? 'No one is waiting. Nice.' : 'No requests match.'); };
     $('.bar', m).onchange = go; await go();
   };
   async function request(m, id) {
     if (!UUID.test(id)) throw new Error('That isn’t a request ID.');
-    const [r] = await db(sb.from('support_requests').select('id,user_id,email,subject,status,priority,assigned_to,created_at,messages:support_messages(id,author_id,internal,body,created_at)').eq('id', id).order('id', { referencedTable: 'support_messages' }));
+    const [r] = await db(sb.from('support_requests').select('id,user_id,email,subject,category,status,priority,assigned_to,created_at,messages:support_messages(id,author_id,internal,body,created_at)').eq('id', id).order('id', { referencedTable: 'support_messages' }));
     if (!r) throw new Error('That request doesn’t exist. The person may have deleted their account.');
     await people([r.user_id, r.assigned_to, ...r.messages.map(x => x.author_id)]);
     const again = () => { if (m.isConnected) request(m, id).catch(e => failed(m, e, again)); }, by = x => x.author_id === r.user_id ? person(r.user_id) : esc(names.get(x.author_id) || 'Former staff');
     const who = [['', 'Nobody'], [me.id, 'Me']]; if (r.assigned_to && r.assigned_to !== me.id) who.push([r.assigned_to, names.get(r.assigned_to) || 'Someone']);
-    m.innerHTML = '<a class="btn s back" href="#/support">Back to support</a>' + head(esc(r.subject), 'Opened ' + when(r.created_at) + ' by ' + (r.user_id ? person(r.user_id) : esc(r.email))) + '<div class="cols"><section class="stack"><ol class="msgs">' +
+    m.innerHTML = '<a class="btn s back" href="#/support">Back to support</a>' + head(esc(r.subject), esc(ABOUT[r.category] || '') + ' · Opened ' + when(r.created_at) + ' by ' + (r.user_id ? person(r.user_id) : esc(r.email))) + '<div class="cols"><section class="stack"><ol class="msgs">' +
       r.messages.map(x => '<li class="' + (x.internal ? 'note' : x.author_id === r.user_id ? '' : 'staff') + '"><p class="muted">' + by(x) + (x.internal ? ' · Private note' : '') + ' · ' + when(x.created_at) + '</p><p>' + esc(x.body) + '</p></li>').join('') + '</ol>' +
       '<form class="panel"><div class="f"><label for="body">Your message</label><textarea class="input" id="body" name="body" rows="5" maxlength="5000" required></textarea></div><label class="chk"><input type="checkbox" name="internal"> <span>Private note. Only staff see it.</span></label>' + BAD + '<div class="acts"><button class="btn go" type="submit">Send reply</button></div></form></section>' +
       '<form class="panel" data-set><div class="f"><label for="st">Status</label>' + select('st', 'Status', Object.entries(SUP), r.status) + '</div><div class="f"><label for="pr">Priority</label>' + select('pr', 'Priority', Object.entries(PRI), r.priority) + '</div><div class="f"><label for="as">Assigned to</label>' + select('as', 'Assigned to', who, r.assigned_to || '') + '</div>' + BAD + '<button class="btn" type="submit">Save</button></form></div>';
@@ -321,12 +322,58 @@
     await go();
   };
 
+  /* Platform controls: each change is one setting, needs a reason and is logged. The site picks it up within five minutes. */
+  const SWITCH = [['maintenance_mode', 'Maintenance mode', 'Visitors see a “Back soon” page instead of the tools.', true], ['transfer_enabled', 'New transfers', 'Direct transfers and new cloud links.'], ['signups_enabled', 'New accounts', 'Registration, on the site and on the server.']];
+  const SIZE = [['max_mb_image', 'Images to convert'], ['max_mb_pdf', 'PDFs to convert'], ['max_mb_doc', 'Documents to convert'], ['max_mb_any', 'Any other file'], ['direct_max_mb', 'Direct transfer'], ['transfer_max_mb', 'Cloud link']];
+  const TYPES = ['pdf', 'jpg', 'png', 'webp', 'heic', 'svg', 'gif', 'bmp', 'docx', 'rtf', 'txt', 'html', 'csv', 'zip'];
+  VIEW.controls = async function (m) {
+    const edit = can.has('settings.write'), all = await db(sb.from('platform_settings').select('key,value')), v = Object.fromEntries(all.map(s => [s.key, s.value])), T = window.MFV_TOOLS || [];
+    if (!m.isConnected) return;
+    const again = () => { if (m.isConnected) VIEW.controls(m).catch(e => failed(m, e, again)); }, off = () => edit ? '' : ' disabled';
+    const save = (o, key, value) => ask(Object.assign({ button: 'Save', done: 'Saved', then: again, html: REASON, run: f => rpc('admin_set_setting', { p_key: key, p_value: value, p_reason: f.reason }) }, o));
+    const checks = (name, list, bad) => '<div class="checks">' + list.map(([id, t]) => '<label class="chk"><input type="checkbox" name="' + name + '" value="' + esc(id) + '"' + (bad.includes(id) ? '' : ' checked') + off() + '> <span>' + esc(t) + '</span></label>').join('') + '</div>';
+    const toolsOff = v.tools_disabled || [], typesOff = v.formats_disabled || [], groups = [...new Set(T.map(t => t[2]))];
+    m.innerHTML = head('Platform controls', edit ? 'The site picks up changes within five minutes. Every change is logged.' : 'Only a Super Admin can change these.') +
+      '<section class="panel wide"><h2>Switches</h2>' + SWITCH.map(([k, t, d, warn]) => '<div class="line"><div><b>' + t + '</b><small>' + d + '</small></div><span class="tag ' + (warn ? (v[k] ? 'bad' : '') : v[k] ? 'ok' : 'bad') + '">' + (v[k] ? 'On' : 'Off') + '</span>' + (edit ? '<button class="btn s" data-sw="' + k + '">Turn ' + (v[k] ? 'off' : 'on') + '</button>' : '') + '</div>').join('') + '</section>' +
+      '<section class="panel wide"><h2>Largest files</h2>' + SIZE.map(([k, t]) => '<div class="line"><div><b>' + t + '</b></div><span class="num">' + num(v[k]) + ' MB</span>' + (edit ? '<button class="btn s" data-mb="' + k + '">Change</button>' : '') + '</div>').join('') + '</section>' +
+      '<form class="panel wide" data-list="formats_disabled"><h2>File types</h2><p class="muted">Untick a type and no tool accepts it.</p>' + checks('x', TYPES.map(x => [x, x.toUpperCase()]), typesOff) + (edit ? '<div class="acts"><button class="btn go" type="submit">Save file types</button></div>' : '') + '</form>' +
+      '<form class="panel wide" data-list="tools_disabled"><h2>Tools</h2><p class="muted">Untick a tool to pause it. ' + (toolsOff.length ? num(toolsOff.length) + ' paused now.' : 'All are on.') + '</p>' + groups.map(g => '<h3>' + esc(g) + '</h3>' + checks('x', T.filter(t => t[2] === g), toolsOff)).join('') + (edit ? '<div class="acts"><button class="btn go" type="submit">Save tools</button></div>' : '') + '</form>';
+    m.onclick = e => {
+      const s = e.target.closest('[data-sw]'), z = e.target.closest('[data-mb]');
+      if (s) { const k = s.dataset.sw, x = SWITCH.find(y => y[0] === k), to = !v[k], stops = x[3] ? to : !to; save({ title: 'Turn ' + (to ? 'on ' : 'off ') + x[1].toLowerCase() + '?', text: x[2], button: 'Turn ' + (to ? 'on' : 'off'), bad: stops }, k, to); }
+      if (z) { const k = z.dataset.mb, t = SIZE.find(y => y[0] === k)[1]; ask({ title: t, text: 'Converting runs in the visitor’s browser, so very large files can make it slow or stop.', button: 'Save', done: 'Saved', then: again, html: F('value', 'Largest size (MB)', 'type="number" min="1" max="4096" step="1" required value="' + esc(v[k]) + '"') + REASON, run: f => rpc('admin_set_setting', { p_key: k, p_value: Number(f.value), p_reason: f.reason }) }); }
+    };
+    $$('form', m).forEach(f => { f.onsubmit = e => {
+      e.preventDefault(); const k = f.dataset.list, shown = $$('input', f).map(i => i.value), was = v[k] || [], now = was.filter(x => !shown.includes(x)).concat($$('input:not(:checked)', f).map(i => i.value));
+      const stop = now.filter(x => !was.includes(x)), start = was.filter(x => !now.includes(x)), name = x => (T.find(t => t[0] === x) || [x, x.toUpperCase()])[1];
+      if (!stop.length && !start.length) { toast('Nothing changed'); return; }
+      save({ title: 'Save changes?', text: [stop.length ? 'Pauses: ' + stop.map(name).join(', ') + '.' : '', start.length ? 'Turns back on: ' + start.map(name).join(', ') + '.' : ''].filter(Boolean).join(' '), bad: stop.length > 0 }, k, now);
+    }; });
+  };
+
+  /* System health */
+  VIEW.health = async function (m) {
+    const t0 = performance.now(), h = await rpc('admin_health'), ms = Math.round(performance.now() - t0);
+    let auth = false; try { auth = (await fetch(C.supabaseUrl + '/auth/v1/health', { headers: { apikey: C.supabaseKey } })).ok; } catch (e) { /* shown as not answering */ }
+    if (!m.isConnected) return;
+    const job = n => h.jobs.find(j => j.name === n) || {}, late = (j, hours) => !j.last || Date.now() - new Date(j.last) > hours * 36e5, c = job('mfv-jobs'), r = job('mfv-retention');
+    const line = (t, ok, d) => '<div class="line"><div><b>' + t + '</b><small>' + d + '</small></div><span class="tag ' + (ok ? 'ok' : 'bad') + '">' + (ok ? 'Working' : 'Needs attention') + '</span></div>';
+    m.innerHTML = head('System health', 'Checked ' + when(new Date()) + '.', '<button class="btn" data-re>Check again</button>') + '<section class="panel wide">' +
+      line('Database', true, 'Answered in ' + num(ms) + ' ms. ' + bytes(h.database_bytes) + ' used.') + line('Sign-in service', auth, auth ? 'Answering.' : 'Not answering.') +
+      line('Expiry clean-up', !late(c, .5) && c.status !== 'failed', c.last ? 'Last ran ' + when(c.last) + ', ' + esc(c.status) + '.' : 'Has not run yet.') +
+      line('Daily record clean-up', !r.last || (!late(r, 26) && r.status !== 'failed'), r.last ? 'Last ran ' + when(r.last) + ', ' + esc(r.status) + '.' : 'Runs each night. Has not run yet.') +
+      line('Link to the server functions', h.jobs_connected, h.jobs_connected ? 'The database knows the project address.' : 'Run private.set_project_url in the SQL Editor, or stored files and queued emails wait.') +
+      line('Stored file deletion', !(h.deletions_late > 0), num(h.deletions_waiting) + ' waiting, ' + num(h.deletions_late) + ' failing repeatedly.') + line('Queued email', !(h.emails_failed > 0), num(h.emails_waiting) + ' waiting, ' + num(h.emails_failed) + ' failed in 7 days.') + '</section>';
+    $('[data-re]', m).onclick = route;
+  };
+
   /* Settings */
+  const HERE = new Set([...SWITCH, ...SIZE].map(x => x[0]).concat('tools_disabled', 'formats_disabled')); // shown under Platform controls
   VIEW.settings = async function (m) {
     const edit = can.has('settings.write'), LABEL = { signups_enabled: 'New accounts', maintenance_message: 'Site message', transfer_max_mb: 'Largest cloud link (MB)', transfer_max_files: 'Files per cloud link', transfer_expiry_hours: 'Expiry choices (hours)', transfer_max_downloads: 'Downloads per link', transfer_per_hour: 'Links per visitor per hour', storage_cap_gb: 'Storage cap (GB)', email_daily_limit: 'Queued emails per day' };
     const show = v => v === true ? 'On' : v === false ? 'Off' : v === '' ? '<span class="muted">Empty</span>' : esc(Array.isArray(v) ? v.join(', ') : v);
-    m.innerHTML = head('Settings', edit ? 'Changes apply straight away.' : 'Only a Super Admin can change these.') + '<div class="stack"></div>'; const box = $('.stack', m); let rows = [];
-    const go = () => table(box, ['Setting', 'Value', 'Changed', ''], async o => { if (o) return []; rows = await db(sb.from('platform_settings').select('key,value,description,updated_by,updated_at').order('key')); await people(rows.map(s => s.updated_by)); return rows; },
+    m.innerHTML = head('Settings', edit ? 'Changes apply straight away. Switches, tools and file sizes are under Platform controls.' : 'Only a Super Admin can change these.') + '<div class="stack"></div>'; const box = $('.stack', m); let rows = [];
+    const go = () => table(box, ['Setting', 'Value', 'Changed', ''], async o => { if (o) return []; rows = (await db(sb.from('platform_settings').select('key,value,description,updated_by,updated_at').order('key'))).filter(s => !HERE.has(s.key)); await people(rows.map(s => s.updated_by)); return rows; },
       s => ['<b>' + esc(LABEL[s.key] || words(s.key)) + '</b><small>' + esc(s.description) + '</small>', show(s.value), s.updated_by ? when(s.updated_at) + '<small>' + esc(names.get(s.updated_by) || 'Deleted account') + '</small>' : '<span class="muted">Default</span>', edit ? '<button class="btn s" data-key="' + esc(s.key) + '">Change</button>' : ''], 'No settings.').then(() => { const b = $('[data-more]', box); if (b) b.hidden = true; });
     box.onclick = e => {
       const b = e.target.closest('[data-key]'); if (!b) return; const s = rows.find(x => x.key === b.dataset.key), v = s.value, kind = Array.isArray(v) ? 'list' : typeof v, name = LABEL[s.key] || words(s.key);
