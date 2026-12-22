@@ -46,7 +46,7 @@ select throws_ok($$ select admin_set_setting('nope', '1', 'Unknown key') $$, 'P0
 
 -- Admin
 select pg_temp.act_as('03');
-select cmp_ok((select count(*)::int from profiles), '>=', 8, 'Admin sees users');
+select is((select count(*)::int from profiles), 1, 'Admin cannot read accounts around the log');
 select lives_ok($$ select admin_set_user_status('00000000-0000-0000-0000-000000000010', 'suspended', 'Spam reports', now() + interval '3 days') $$, 'Admin suspends a user');
 select throws_ok($$ select admin_set_user_status('00000000-0000-0000-0000-000000000010', 'banned', 'no') $$, '22023', null, 'a ban needs a reason');
 select throws_ok($$ select admin_set_user_status('00000000-0000-0000-0000-000000000010', 'banned', 'Repeated abuse', now() + interval '1 day') $$, '22023', null, 'a ban has no end date');
@@ -62,7 +62,7 @@ select is_empty('select * from conversion_history', 'staff cannot browse convers
 
 -- Support
 select pg_temp.act_as('04');
-select cmp_ok((select count(*)::int from profiles), '>=', 8, 'Support sees users');
+select is((select count(*)::int from profiles), 1, 'nor can Support');
 select throws_ok($$ select admin_set_user_status('00000000-0000-0000-0000-000000000011', 'suspended', 'Rude message') $$, '42501', null, 'Support cannot suspend');
 select is_empty('select * from admin_activity_logs', 'Support cannot read the audit log');
 select is_empty('select * from security_events', 'Support cannot read security events');

@@ -207,7 +207,7 @@
   };
   async function user(m, id) {
     if (!UUID.test(id)) throw new Error('That isn’t an account ID.');
-    const [u, act] = await Promise.all([rpc('admin_view_user', { p_user: id }), db(sb.from('user_activity').select('id,action,created_at').eq('user_id', id).order('created_at', { ascending: false }).limit(20))]);
+    const u = await rpc('admin_view_user', { p_user: id }), act = u.activity;
     names.set(u.id, u.email); const again = () => { if (m.isConnected) user(m, id).catch(e => failed(m, e, again)); }, free = !u.role && id !== me.id, live = u.status === 'active' || (u.status_until && new Date(u.status_until) <= new Date());
     const b = (k, t, bad) => '<button class="btn' + (bad ? ' bad' : '') + '" data-do="' + k + '">' + t + '</button>';
     const acts = (can.has('notifications.send') ? b('note', 'Send a notice') : '') + (free && can.has('users.suspend') ? (live ? b('suspend', 'Suspend') : u.status === 'suspended' || can.has('users.ban') ? b('restore', 'Restore') : '') : '') + (free && can.has('users.ban') && u.status !== 'banned' ? b('ban', 'Ban', 1) : '') + (free && can.has('users.delete') ? b('delete', 'Delete', 1) : '');

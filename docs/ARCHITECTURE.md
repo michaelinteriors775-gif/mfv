@@ -238,7 +238,7 @@ Each phase ends with a working preview and passing tests before the next one sta
 | 3. User dashboard | Profile, settings, history, activity, notifications, privacy, support | Nothing |
 | 4. Transfers | Transfer API moved to Supabase, transfer history, live status | R2 keys |
 | 5. Admin app | Everything in section 5 | Second Vercel project |
-| 6. Launch | Security review, updated privacy policy and terms, setup guide, production | Production project, final approval |
+| 6. Launch | [Security review](SECURITY-REVIEW.md), updated privacy policy and terms, setup guide, production | Production project, final approval |
 
 **How it is tested:** every migration runs on a real PostgreSQL database in GitHub Actions. The tests act as a guest, a user, a second user and each staff role, and confirm that every forbidden action is refused. Sign-in, email and transfers are then tested on staging.
 

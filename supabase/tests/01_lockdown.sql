@@ -9,7 +9,7 @@ do $$ declare f regprocedure; begin
   end loop;
 end $$;
 set local search_path = public, extensions;
-select plan(9);
+select plan(10);
 
 select is_empty($$ select tablename from pg_tables where schemaname = 'public' and not rowsecurity $$, 'every table has Row Level Security on');
 
@@ -39,6 +39,10 @@ select set_eq($$ select p.proname::text collate "default" from pg_proc p join pg
     and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e') $$,
   array['admin_set_user_status','admin_set_staff_role','admin_remove_staff','admin_set_setting','my_staff_access','create_support_request','reply_support_request','record_direct_transfer',
         'admin_overview','admin_usage','admin_list_users','admin_people','admin_view_user','admin_delete_user','admin_revoke_transfer','admin_reply_support','admin_update_support','admin_notify_user','admin_announce'], 'signed-in users can call only these functions');
+
+select set_eq($$ select p.proname::text collate "default" from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'private' and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute')) $$,
+  array['is_active', 'staff_can', 'may_save_history'], 'only the policy checks among the private functions can be run by a browser role');
 
 select is_empty($$ select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname in ('public', 'private') and p.prosecdef and not coalesce(p.proconfig::text like '%search_path%', false) $$, 'privileged functions pin their search path');

@@ -8,7 +8,7 @@ do $$ declare f regprocedure; begin
   end loop;
 end $$;
 set local search_path = public, extensions;
-select plan(59);
+select plan(62);
 
 create function pg_temp.uid(n text) returns uuid language sql as $$ select ('00000000-0000-0000-0000-0000000000' || n)::uuid $$;
 create function pg_temp.act_as(n text, aal text default 'aal2') returns void language sql as $$
@@ -54,6 +54,11 @@ select is((select count(*)::int from admin_list_users('U1')), 3, 'searching igno
 select is((select count(*)::int from admin_list_users('%')), 1, 'and treats symbols as plain text');
 select is((select role::text from admin_list_users('u03')), 'admin', 'staff are marked');
 select is(admin_view_user(pg_temp.uid('10')) ->> 'transfers', '1', 'Support opens a user');
+select is(admin_view_user(pg_temp.uid('10')) #>> '{activity,0,action}', 'account.created', 'with their recent activity');
+select is_empty($$ select 1 from user_activity where user_id <> auth.uid() $$, 'which cannot be read any other way');
+reset role;
+select is((select count(*)::int from admin_activity_logs where action = 'user.view' and actor_id = pg_temp.uid('04')), 2, 'and every opening is logged');
+set local role authenticated;
 select is((select count(*)::int from transfer_sessions), 2, 'and sees transfers');
 select is_empty('select name from transfer_files', 'but never the names of the files');
 select throws_ok($$ select admin_revoke_transfer(repeat('x', 22), 'Looks bad to me') $$, '42501', null, 'but cannot remove one');
