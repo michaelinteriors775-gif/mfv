@@ -8,7 +8,7 @@ do $$ declare f regprocedure; begin
   end loop;
 end $$;
 set local search_path = public, extensions;
-select plan(56);
+select plan(57);
 
 create function pg_temp.uid(n text) returns uuid language sql as $$ select ('00000000-0000-0000-0000-0000000000' || n)::uuid $$;
 create function pg_temp.act_as(n text, aal text default 'aal2') returns void language sql as $$
@@ -55,6 +55,7 @@ select is((select count(*)::int from admin_list_users('%')), 1, 'and treats symb
 select is((select role::text from admin_list_users('u03')), 'admin', 'staff are marked');
 select is(admin_view_user(pg_temp.uid('10')) ->> 'transfers', '1', 'Support opens a user');
 select is((select count(*)::int from transfer_sessions), 2, 'and sees transfers');
+select is_empty('select name from transfer_files', 'but never the names of the files');
 select throws_ok($$ select admin_revoke_transfer(repeat('x', 22), 'Looks bad to me') $$, '42501', null, 'but cannot remove one');
 select throws_ok($$ select admin_delete_user(pg_temp.uid('12'), 'Asked by email') $$, '42501', null, 'or delete an account');
 select throws_ok($$ select admin_notify_user(pg_temp.uid('12'), 'Hello', 'There') $$, '42501', null, 'or send notices');

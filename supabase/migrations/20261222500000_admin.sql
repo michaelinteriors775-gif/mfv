@@ -16,6 +16,11 @@ begin
 end $$;
 create trigger guard_setting before update on public.platform_settings for each row execute function private.guard_setting();
 
+-- File names can be private. Staff see that a transfer exists and its size; only its owner can read the names.
+drop policy "files of visible transfers" on public.transfer_files;
+create policy "files of own transfers" on public.transfer_files for select to authenticated
+  using (exists (select 1 from public.transfer_sessions t where t.id = transfer_id and t.owner_id = (select auth.uid())));
+
 -- ---------- Totals ----------
 create function public.admin_overview() returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
