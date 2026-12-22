@@ -2,9 +2,9 @@ name: Database
 
 on:
   push:
-    paths: ['supabase/**', '.github/workflows/database.yml']
+    paths: ['supabase/**', '.github/workflows/database.yml', '.github/report.sh']
   pull_request:
-    paths: ['supabase/**', '.github/workflows/database.yml']
+    paths: ['supabase/**', '.github/workflows/database.yml', '.github/report.sh']
 
 permissions:
   contents: read
@@ -20,11 +20,13 @@ jobs:
         with:
           version: latest
       - name: Start a real Supabase database and apply every migration
+        id: start
         run: supabase db start
       - name: Check functions for errors
-        run: supabase db lint --level error --fail-on error
+        run: bash .github/report.sh "Function check" supabase db lint --schema public,private --level error --fail-on error
       - name: Run the access tests
-        run: supabase test db
+        if: ${{ !cancelled() && steps.start.outcome == 'success' }}  # still runs if the function check fails
+        run: bash .github/report.sh "Access tests" supabase test db
 
   # Pushing the "staging" branch updates the staging project, only if the tests pass.
   deploy-staging:
