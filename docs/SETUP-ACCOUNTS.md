@@ -82,4 +82,4 @@ Next: [SETUP-ADMIN.md](SETUP-ADMIN.md).
 
 ## Before real users register
 
-The privacy policy and terms must describe accounts and stored history (Phase 6).
+The privacy policy and terms describe accounts as soon as they are switched on. Check them against how you run the service, and set `contactEmail` in `js/core.js`.

@@ -28,7 +28,7 @@
     const col = (t, links) => '<div><h3>' + t + '</h3><ul>' + links.map(([h, l]) => '<li><a href="' + h + '">' + l + '</a></li>').join('') + '</ul></div>';
     return '<footer class="site-foot"><div class="wrap foot-grid">' +
       '<div class="foot-brand"><a class="logo" href="#/"><span class="logo-mark">' + icon('logo') + '</span><span class="logo-txt"><b>MFV</b><span>Miko File Converter</span></span></a>' +
-      '<p class="muted">Convert files in your browser and send them to any device. Free, with no account.</p>' +
+      '<p class="muted">Convert files in your browser and send them to any device. Free, with no account needed.</p>' +
       '<p class="pill-ok">' + icon('shield') + 'Converting never uploads your files</p></div>' +
       col('MFV Convert', [['#/tools', 'All Tools'], ['#/tools/image', 'Image Tools'], ['#/tools/pdf', 'PDF Tools'], ['#/tools/doc', 'Document Tools'], ['#/tools/compress', 'Compression Centre'], ['#/tool/pdf-to-jpg', 'PDF to JPG'], ['#/tool/merge-pdf', 'Merge PDF']]) +
       col('MFV Transfer', [['#/transfer', 'Send files'], ['#/transfer/receive', 'Receive files'], ['#/transfer/links', 'My links']]) +
