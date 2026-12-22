@@ -4,12 +4,14 @@
   const P = S.platform, KEY = 'mfv.auth';
   const A = S.auth = { on: !!(P.supabaseUrl && P.supabaseKey), user: null, needsCode: false, arrival: null };
 
-  /* Email links and Google both return to the site root with details in the address. Take them, then clean the address. */
+  /* Email links and Google both return to the site root with details in the address. Take them, then clean the address.
+     Supabase's own link pages can put an error or a message after the # instead. */
   if (A.on) {
-    const q = new URLSearchParams(location.search);
+    const q = new URLSearchParams(/^#(error|message)=/.test(location.hash) ? location.hash.slice(1) : location.search);
     if (q.get('token_hash') && q.get('type')) A.arrival = { hash: q.get('token_hash'), type: q.get('type') };
     else if (q.get('code')) A.arrival = { code: q.get('code') };
-    else if (q.get('error_description')) A.arrival = { error: q.get('error_description').slice(0, 200) };
+    else if (q.get('error_description')) A.arrival = { error: q.get('error_description').slice(0, 200), errorCode: q.get('error_code') };
+    else if (q.get('message') && !location.hash.startsWith('#/')) A.arrival = { half: true }; // first of the two links that change an email
     if (A.arrival) history.replaceState(null, '', location.pathname + '#/confirm');
   }
 
@@ -19,7 +21,8 @@
   A.remember = on => { try { if (on) keep.tab.removeItem(KEY + '.tab'); else keep.tab.setItem(KEY + '.tab', '1'); } catch (e) { /* storage blocked */ } };
   const store = {
     getItem: k => { try { return keep.tab.getItem(k) || keep.local.getItem(k); } catch (e) { return null; } },
-    setItem: (k, v) => { try { const t = keep.tab.getItem(KEY + '.tab'); (t ? keep.tab : keep.local).setItem(k, v); (t ? keep.local : keep.tab).removeItem(k); } catch (e) { /* signed in until the page closes */ } },
+    // The one-time proof for an email link always goes to this browser: the link opens in a new tab.
+    setItem: (k, v) => { try { const t = !k.includes('code-verifier') && keep.tab.getItem(KEY + '.tab'); (t ? keep.tab : keep.local).setItem(k, v); (t ? keep.local : keep.tab).removeItem(k); } catch (e) { /* signed in until the page closes */ } },
     removeItem: k => { try { keep.tab.removeItem(k); keep.local.removeItem(k); } catch (e) { /* nothing was stored */ } }
   };
 
@@ -30,12 +33,13 @@
     return c;
   }).catch(e => { client = null; throw e; }));
 
+  const OTHER = 'This link only works in the browser you started in. If you were confirming your email, that part is done and you can sign in.';
   const MSG = {
     invalid_credentials: 'That email and password don’t match.', email_not_confirmed: 'Confirm your email first. Check your inbox for our link.',
     weak_password: 'That password is too easy to guess. Try a longer one.', same_password: 'Choose a password you haven’t used here before.',
     over_email_send_rate_limit: 'Too many emails were sent. Wait a while, then try again.', over_request_rate_limit: 'Too many attempts. Wait a few minutes, then try again.',
     captcha_failed: 'The security check didn’t pass. Please try again.', signup_disabled: 'New accounts are paused at the moment.',
-    otp_expired: 'This link has expired or was already used. Ask for a new one.', flow_state_not_found: 'That sign-in took too long. Please try again.', bad_code_verifier: 'Finish signing in with the browser you started in.',
+    otp_expired: 'This link has expired or was already used. Ask for a new one.', flow_state_not_found: 'That sign-in took too long. Please try again.', bad_code_verifier: OTHER, pkce_code_verifier_not_found: OTHER,
     mfa_verification_failed: 'That code isn’t right. Check your app and try the newest code.', mfa_challenge_expired: 'That code took too long. Try the newest one.',
     current_password_invalid: 'Your current password isn’t right.', current_password_mismatch: 'Your current password isn’t right.', email_exists: 'That email can’t be used.', session_not_found: 'Please sign in again.'
   };

@@ -2,7 +2,7 @@
 
 Converting and direct transfers work without any of this. These steps switch on **shareable links**. Until they are done, the site shows the link option as "Not available yet on this site".
 
-Do [docs/SETUP-DATABASE.md](docs/SETUP-DATABASE.md) and step 6 of [docs/SETUP-ACCOUNTS.md](docs/SETUP-ACCOUNTS.md) first. Set up staging, then repeat for production at launch, with a separate bucket for each.
+Do [docs/SETUP-DATABASE.md](docs/SETUP-DATABASE.md) and step 7 of [docs/SETUP-ACCOUNTS.md](docs/SETUP-ACCOUNTS.md) first. Set up staging, then repeat for production at launch, with a separate bucket for each.
 
 Enter all keys yourself, only in the Supabase dashboard. Never put them in the code, a chat or a screenshot.
 

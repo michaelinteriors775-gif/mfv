@@ -109,16 +109,19 @@
     });
   }
 
+  const CONFIRMED = panel(true, 'Confirmed', 'If we also emailed your other address, open that link too to finish the change.', '<a class="btn btn-primary" href="#/account">Go to your account</a>');
+
   /* Where email links and Google land. Email links wait for a click, because some mail scanners open every link. */
   S.pages.confirm = function (root) {
     const m = shell(root, 'Almost there.'); if (!m) return;
     const x = A.arrival; A.arrival = null;
     const failed = msg => { m.innerHTML = panel(false, 'That didn’t work', msg, '<a class="btn btn-primary" href="#/signin">Sign in</a><a class="btn btn-ghost" href="#/forgot">Reset your password</a>'); };
     if (!x) { failed('This page needs a link from one of our emails.'); return; }
-    if (x.error) { failed(x.error); return; }
+    if (x.error) { failed(A.explain({ code: x.errorCode, message: x.error })); return; }
+    if (x.half) { m.innerHTML = CONFIRMED; return; }
     if (x.code) {
       m.innerHTML = '<p class="muted"><span class="spinner sm"></span> Signing you in…</p>';
-      A.do(a => a.exchangeCodeForSession(x.code)).then(() => proceed(m, () => { welcome(); goAccount(); })).catch(e => failed(A.explain(e)));
+      A.do(a => a.exchangeCodeForSession(x.code)).then(d => proceed(m, () => { if (d.redirectType === 'recovery') { choosePassword(m); return; } welcome(); goAccount(); })).catch(e => failed(A.explain(e)));
       return;
     }
     const T = { signup: ['Confirm your email', 'Confirm email'], invite: ['Accept your invitation', 'Accept'], recovery: ['Reset your password', 'Continue'], email_change: ['Confirm your email change', 'Confirm change'], email: ['Sign in to MFV', 'Sign in'] }[x.type];
@@ -127,7 +130,7 @@
     wire($('form', m), async () => {
       let d; try { d = await A.do(a => a.verifyOtp({ token_hash: x.hash, type: x.type })); }
       catch (e) { if (e.name === 'AuthRetryableFetchError') throw e; failed(A.explain(e)); return; }
-      if (x.type === 'email_change' && !d.session) { m.innerHTML = panel(true, 'Confirmed', 'If we also emailed your other address, open that link too to finish the change.', '<a class="btn btn-primary" href="#/account">Go to your account</a>'); return; }
+      if (x.type === 'email_change' && !d.session) { m.innerHTML = CONFIRMED; return; }
       if (x.type === 'recovery' || x.type === 'invite') { await proceed(m, () => choosePassword(m)); return; }
       if (x.type === 'signup') welcome();
       await proceed(m, goAccount);
