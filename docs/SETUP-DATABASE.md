@@ -14,6 +14,7 @@ Every push that touches `supabase/` runs `.github/workflows/database.yml` on Git
 | `04_accounts.sql` | Two-step enforcement, sign-in hooks, security records |
 | `05_support.sql` | Support requests: ownership, size limits, daily limits |
 | `06_transfers.sql` | Cloud links: every limit, download counting, expiry, and stored files always being deleted |
+| `07_admin.sql` | The admin functions: each role's limits, logging, and the email queue |
 
 ## Create the staging project
 
@@ -51,4 +52,4 @@ It works only while no Super Admin exists. Staff powers also need two-step verif
 
 `vercel.json` sets a Content Security Policy that lists every script the site may load, and `js/core.js` holds a hash for each library. When you change a library version, update both, then test the tools that use it, including OCR and HEIC.
 
-One known weakness: the policy allows `'unsafe-eval'`, because the HEIC library needs it. Replace that library or isolate it before accounts launch, then remove the exception.
+The policy blocks code built from text (`eval`). `'wasm-unsafe-eval'` allows only WebAssembly, which text recognition needs. Do not add `'unsafe-eval'` back: choose a library that works without it.

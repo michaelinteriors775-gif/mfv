@@ -25,7 +25,7 @@ The site is static files, so any static host works. Accounts and cloud links swi
 | `index.html` | App shell |
 | `css/styles.css` | Design system and all styles |
 | `js/core.js` | Settings (`contactEmail`, size limits), library loader, helpers, icons |
-| `js/engine-image.js` | Image decode, resize, rotate, encode, compress (Canvas, heic2any, UPNG) |
+| `js/engine-image.js` | Image decode, resize, rotate, encode, compress (Canvas, heic-to, UPNG) |
 | `js/engine-pdf.js` | PDF create, edit, render, compress, encrypt (pdf-lib fork, PDF.js) |
 | `js/engine-doc.js` | DOCX, RTF, HTML, CSV, TXT to PDF; PDF to DOCX; OCR (docx-preview, html2canvas, Mammoth, Tesseract.js) |
 | `js/tools.js` | Registry of all 46 tools: accepted files, settings and run function |

@@ -38,7 +38,7 @@ window.MFV = window.MFV || {};
     pdfjs: { url: CDN + 'pdfjs-dist@3.11.174/build/pdf.min.js', sri: '/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e', global: 'pdfjsLib',
       after: g => { g.GlobalWorkerOptions.workerSrc = CDN + 'pdfjs-dist@3.11.174/build/pdf.worker.min.js'; } },
     jszip: { url: CDN + 'jszip@3.10.1/dist/jszip.min.js', sri: '+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG', global: 'JSZip' },
-    heic2any: { url: CDN + 'heic2any@0.0.4/dist/heic2any.min.js', sri: 'OTofQ0MEeiSgh62havBcemCIK0gqj809wX6UA0uPISNMRnR6NZyCdGzX3SbLrgwL', global: 'heic2any' },
+    heic: { url: CDN + 'heic-to@1.6.7/dist/csp/heic-to.js', sri: 'DGA0VYTCHvs5S5J0YlnqNdEN9cADJ/BEO+Qf26TzGRbsZ/FrWWvEdDdAnLvySm2I', module: true },
     mammoth: { url: CDN + 'mammoth@1.8.0/mammoth.browser.min.js', sri: '/cXAMbzovUIKbBERjPmR3SnPTh8siWr5lsvFYj1Uq4XP0yaJUZJmsh0YXyGv5P0y', global: 'mammoth' },
     docxPreview: { url: CDN + 'docx-preview@0.3.3/dist/docx-preview.min.js', sri: 's/vTi3qXvt33gUqVDnRUSa35s/ktzUQGMKTIiGHXHx55PJ8MHQ3561te3qd7tT6P', global: 'docx', needs: ['jszip'] },
     html2canvas: { url: CDN + 'html2canvas@1.4.1/dist/html2canvas.min.js', sri: 'ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H', global: 'html2canvas' },
@@ -57,16 +57,16 @@ window.MFV = window.MFV || {};
     if (loading[name]) return loading[name];
     loading[name] = (async () => {
       for (const dep of def.needs || []) await S.lib(dep);
-      if (!window[def.global]) {
+      if (def.module || !window[def.global]) {
         await new Promise((resolve, reject) => {
           const s = document.createElement('script');
-          s.src = def.url; s.async = true; s.crossOrigin = 'anonymous'; s.integrity = 'sha384-' + def.sri; // refuse a file that is not exactly the one we tested
+          if (def.module) s.type = 'module'; s.src = def.url; s.async = true; s.crossOrigin = 'anonymous'; s.integrity = 'sha384-' + def.sri; // refuse a file that is not exactly the one we tested
           s.onload = resolve;
           s.onerror = () => reject(new Error('Could not load a processing component. Check your internet connection and try again.'));
           document.head.appendChild(s);
         });
       }
-      const g = window[def.global];
+      const g = def.module ? await import(def.url) : window[def.global]; // the import reuses the file checked above
       if (!g) throw new Error('A processing component failed to start.');
       if (def.after) def.after(g);
       return g;

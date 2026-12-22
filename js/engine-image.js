@@ -40,10 +40,9 @@
     const ext = S.ext(file.name);
     let blob = file;
     if (ext === 'heic' || ext === 'heif' || /hei[cf]/.test(file.type)) {
-      const heic2any = await S.lib('heic2any');
+      const heic = await S.lib('heic');
       try {
-        const out = await heic2any({ blob: file, toType: 'image/png' });
-        blob = Array.isArray(out) ? out[0] : out;
+        blob = await heic.heicTo({ blob: file, type: 'image/png' });
       } catch (e) {
         throw new Error('“' + file.name + '” could not be decoded. Some HEIC variants (for example, Live Photos or 10-bit images) are not supported in the browser.');
       }
