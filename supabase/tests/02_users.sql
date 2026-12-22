@@ -1,7 +1,13 @@
 -- Guests and ordinary users: own data only, and suspension takes effect immediately.
 begin;
 create extension if not exists pgtap with schema extensions;
-grant execute on all functions in schema extensions to anon, authenticated, service_role;  -- so tests can report while acting as each role
+-- Let every role report results: our own default rules hide new functions, including the test library's.
+do $$ declare f regprocedure; begin
+  for f in select d.objid::regprocedure from pg_depend d join pg_extension e on e.oid = d.refobjid
+           where e.extname = 'pgtap' and d.deptype = 'e' and d.classid = 'pg_proc'::regclass loop
+    execute format('grant execute on function %s to anon, authenticated, service_role', f);
+  end loop;
+end $$;
 set local search_path = public, extensions;
 select plan(37);
 
