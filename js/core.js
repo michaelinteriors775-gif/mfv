@@ -46,6 +46,7 @@ window.MFV = window.MFV || {};
     upng: { url: CDN + 'upng-js@2.1.0/UPNG.js', sri: '5zRBkJ6IHy9ezWHX/cBuwC0SnrK23Cfx6G6kIjwR5no9khaSv2md2ZHMXphI3UCB', global: 'UPNG', needs: ['pako'] },
     tesseract: { url: CDN + 'tesseract.js@5.1.1/dist/tesseract.min.js', sri: 'GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F', global: 'Tesseract' },
     peerjs: { url: CDN + 'peerjs@1.5.4/dist/peerjs.min.js', sri: 'nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR', global: 'Peer' },
+    supabase: { url: CDN + '@supabase/supabase-js@2.121.0/dist/umd/supabase.js', sri: '8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p', global: 'supabase' },
     qrcode: { url: CDN + 'qrcode-generator@1.4.4/qrcode.js', sri: '8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k', global: 'qrcode' },
     jsqr: { url: CDN + 'jsqr@1.4.0/dist/jsQR.js', sri: 'b5Ya4Bq3qCyz39m2ISh+4DxjAIljdeFwK/BsXLuj9gugaNwAcj/ia15fxNZL9Nlx', global: 'jsQR' }
   };

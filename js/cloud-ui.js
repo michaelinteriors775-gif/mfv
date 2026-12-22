@@ -17,11 +17,11 @@
     try { await navigator.clipboard.writeText(text); S.toast(what + ' copied', 'ok'); }
     catch (e) { S.toast('Could not copy. Select it and copy it manually.', 'err'); }
   };
-  UI.drawQR = async function (box, link) {
+  UI.drawQR = async function (box, link, alt) {
     try {
       const qrcode = await S.lib('qrcode');
       const qr = qrcode(0, 'M'); qr.addData(link); qr.make();
-      box.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true, alt: 'QR code for the transfer link' });
+      box.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true, alt: alt || 'QR code for the transfer link' });
     } catch (e) { box.innerHTML = '<p class="muted sm">QR code unavailable. Use the code or link instead.</p>'; }
   };
   const fmt = c => S.transfer.formatCode(c);

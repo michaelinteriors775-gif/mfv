@@ -922,6 +922,32 @@ body.modal-open { overflow: hidden; }
 .adm-store { max-width: 560px; display: grid; gap: 8px; margin-bottom: 28px; }
 .adm-store .bar { background: var(--paper-3); }
 
+/* ---------- Accounts ---------- */
+.acct { align-self: center; margin-left: auto; padding: 8px 14px; font-weight: 650; font-size: 15px; white-space: nowrap; }
+.acct:hover { text-decoration: underline; text-underline-offset: 4px; }
+.acct[hidden] { display: none; }
+.acct:not([hidden]) + .head-cta { margin-left: 0; }
+.ac-wrap { padding-bottom: 96px; max-width: none; }
+.ac-card { max-width: 480px; padding: 28px; display: grid; gap: 18px; border-color: var(--ink); }
+.ac-f { display: grid; gap: 6px; }
+.ac-code { font-family: var(--f-mono); font-size: 22px; letter-spacing: .2em; max-width: 220px; }
+.ac-or { text-align: center; color: var(--muted); font-size: 14px; }
+.ac-bot:empty { display: none; }
+.ac-links { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; font-size: 15px; }
+.ac-links a, .ac-card .sm a, .ac-card .link { text-decoration: underline; text-underline-offset: 3px; }
+.ac-list { margin-bottom: 24px; }
+.ac-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 20px; align-items: center; padding: 22px 24px; border-bottom: 1px solid var(--line); }
+.ac-row:last-child { border-bottom: 0; }
+.ac-row p { overflow-wrap: anywhere; }
+.ac-slot { grid-column: 1 / -1; }
+.ac-slot:empty { display: none; }
+.ac-inline { display: grid; gap: 16px; padding-top: 18px; max-width: 560px; }
+.ac-qr { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 20px; align-items: start; }
+.ac-qr .qt-qr { width: 200px; min-height: 200px; }
+.ac-key { font-family: var(--f-mono); font-size: 14px; overflow-wrap: anywhere; user-select: all; }
+@media (max-width: 720px) { .acct { padding: 8px 10px; } .site-head .menu-btn { margin-left: 0; } .acct[hidden] ~ .menu-btn { margin-left: auto; } }
+@media (max-width: 560px) { .site-head .acct { display: none; } .site-head .menu-btn { margin-left: auto; } .ac-row { grid-template-columns: minmax(0, 1fr); } .ac-row > .btn { justify-self: start; } .ac-qr { grid-template-columns: minmax(0, 1fr); } }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   .hero h1 .ln > span, .netlog li { opacity: 1; transform: none; }

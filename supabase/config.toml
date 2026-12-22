@@ -8,3 +8,10 @@ major_version = 17
 enabled = true
 schemas = ["public"]
 max_rows = 200
+
+# Both functions check the caller themselves: send-email by signature, account by asking Supabase Auth.
+[functions.send-email]
+verify_jwt = false
+
+[functions.account]
+verify_jwt = false

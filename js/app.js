@@ -19,10 +19,10 @@
       '<a class="logo" href="#/" aria-label="MFV home"><span class="logo-mark">' + icon('logo') + '</span><span class="logo-txt"><b>MFV</b></span></a>' +
       '<nav class="products" aria-label="Products">' + PRODUCTS.map(([id, h, t]) => '<a href="' + h + '" data-product="' + id + '"><span>MFV </span>' + t + '</a>').join('') + '</nav>' +
       '<nav class="nav" aria-label="Main"></nav>' +
-      '<a class="btn btn-primary btn-sm head-cta" href="#/"></a>' +
+      '<a class="acct" data-acct href="#/signin" hidden>Sign in</a><a class="btn btn-primary btn-sm head-cta" href="#/"></a>' +
       '<button class="icon-btn menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="drawer">' + icon('menu') + '</button>' +
       '</div><div class="drawer" id="drawer" hidden><nav aria-label="Mobile"><p class="dr-h">MFV Convert</p>' + navLinks([['#/', 'Converter']].concat(NAVS.convert.links)) +
-      '<p class="dr-h">MFV Transfer</p>' + navLinks(NAVS.transfer.links) + '<p class="dr-h">More</p>' + navLinks([['#/help', 'Help'], ['#/about', 'About']]) + '</nav></div></header>';
+      '<p class="dr-h">MFV Transfer</p>' + navLinks(NAVS.transfer.links) + '<p class="dr-h">More</p>' + navLinks([['#/help', 'Help'], ['#/about', 'About']]) + '<a data-acct href="#/signin" hidden>Sign in</a></nav></div></header>';
   }
   function footer() {
     const col = (t, links) => '<div><h3>' + t + '</h3><ul>' + links.map(([h, l]) => '<li><a href="' + h + '">' + l + '</a></li>').join('') + '</ul></div>';
@@ -36,7 +36,7 @@
       '</div><div class="wrap" aria-hidden="true"><p class="foot-mark">MFV<span>.</span></p></div><div class="wrap foot-base"><span>© ' + new Date().getFullYear() + ' Miko File Converter. Free to use.</span><span>Made for the open web · Works in Chrome, Edge, Firefox and Safari</span></div></footer>';
   }
 
-  const TITLES = { tools: 'All tools', about: 'About', help: 'Help', privacy: 'Privacy policy', terms: 'Terms of use', formats: 'Supported formats', contact: 'Contact', admin: 'Owner dashboard' };
+  const TITLES = { tools: 'All tools', about: 'About', help: 'Help', privacy: 'Privacy policy', terms: 'Terms of use', formats: 'Supported formats', contact: 'Contact', admin: 'Owner dashboard', signin: 'Sign in', register: 'Create an account', forgot: 'Reset your password', confirm: 'Confirm', account: 'Your account' };
 
   function route() {
     leaveFns.forEach(fn => { try { fn(); } catch (e) { /* ignore */ } }); leaveFns = [];
@@ -96,6 +96,7 @@
     addEventListener('dragover', e => { if (!e.target.closest || !e.target.closest('.dropzone')) e.preventDefault(); });
     addEventListener('drop', e => { if (!e.target.closest || !e.target.closest('.dropzone')) { e.preventDefault(); const dz = $('.dropzone:not([hidden])'); if (dz && e.dataTransfer.files.length) { const ev = new DragEvent('drop', { dataTransfer: e.dataTransfer, bubbles: true, cancelable: true }); dz.dispatchEvent(ev); } } });
     addEventListener('hashchange', route);
+    S.auth.start();
     route();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

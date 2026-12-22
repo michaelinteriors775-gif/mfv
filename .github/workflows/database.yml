@@ -28,10 +28,22 @@ jobs:
         if: ${{ !cancelled() && steps.start.outcome == 'success' }}  # still runs if the function check fails
         run: bash .github/report.sh "Access tests" supabase test db
 
+  functions:
+    name: Server functions
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check and test
+        run: bash .github/report.sh "Server functions" deno test supabase/functions/tests
+
   # Pushing the "staging" branch updates the staging project, only if the tests pass.
   deploy-staging:
-    name: Update staging database
-    needs: test
+    name: Update staging
+    needs: [test, functions]
     if: github.event_name == 'push' && github.ref == 'refs/heads/staging'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -47,3 +59,5 @@ jobs:
           version: latest
       - run: supabase link --project-ref "${{ vars.SUPABASE_PROJECT_ID }}"
       - run: supabase db push
+
+      - run: supabase functions deploy --use-api
