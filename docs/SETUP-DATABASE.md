@@ -47,6 +47,8 @@ Do these yourself. Keep keys and passwords out of the code and out of chat.
 | Secret | `SUPABASE_DB_PASSWORD` | The password from step 1 |
 | Variable | `SUPABASE_PROJECT_ID` | `gwhjlmlameddcxyuaxwn` |
 
+The token needs access to this project with these permissions: **Read only** for Project settings, API keys, API key secrets and Connection pooling; **Read and write** for Database and Edge Functions. Without Connection pooling, the update fails with "IPv6 is not supported". The password must be a **secret**: variables are shown in plain text.
+
 4. Push the code to a branch named `staging`. If the tests pass, GitHub applies the migrations to the staging project.
 
 ## Create the first Super Admin (after accounts launch in Phase 2)
