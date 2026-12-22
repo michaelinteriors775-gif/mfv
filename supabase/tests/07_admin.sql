@@ -8,7 +8,7 @@ do $$ declare f regprocedure; begin
   end loop;
 end $$;
 set local search_path = public, extensions;
-select plan(57);
+select plan(59);
 
 create function pg_temp.uid(n text) returns uuid language sql as $$ select ('00000000-0000-0000-0000-0000000000' || n)::uuid $$;
 create function pg_temp.act_as(n text, aal text default 'aal2') returns void language sql as $$
@@ -90,6 +90,8 @@ select set_eq($$ select action from admin_activity_logs where actor_id = auth.ui
 select is((select reason from admin_activity_logs where action = 'user.delete'), 'Asked by email', 'with its reason');
 select pg_temp.act_as('01');
 select throws_ok($$ select admin_set_setting('transfer_expiry_hours', '[1, 9999]', 'Longer links') $$, '22023', null, 'an unsafe expiry is refused');
+select throws_ok($$ select admin_set_setting('transfer_expiry_hours', '[1, "x"]', 'Longer links') $$, '22023', null, 'and so is one that is not a number');
+select lives_ok($$ select admin_set_setting('transfer_expiry_hours', '[1, 72]', 'Longer links') $$, 'a sensible one is saved');
 
 -- Queued email
 reset role;

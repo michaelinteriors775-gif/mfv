@@ -6,12 +6,16 @@ insert into public.platform_settings (key, value, is_public, description) values
 
 -- Expiry choices drive real deadlines, so a typing mistake must not get through.
 create function private.guard_setting() returns trigger language plpgsql set search_path = '' as $$
+declare h jsonb; bad boolean := false;
 begin
   if new.key <> 'transfer_expiry_hours' then return new; end if;
-  if case when jsonb_array_length(new.value) not between 1 and 6 then true
-    else exists (select 1 from jsonb_array_elements(new.value) h where case when jsonb_typeof(h) <> 'number' then true else h::numeric % 1 <> 0 or h::numeric not between 1 and 168 end) end then
-    raise exception 'Use 1 to 6 whole numbers of hours, from 1 to 168' using errcode = '22023';
-  end if;
+  bad := jsonb_array_length(new.value) not between 1 and 6;
+  for h in select e from jsonb_array_elements(new.value) e loop
+    if jsonb_typeof(h) <> 'number' then bad := true;
+    elsif h::numeric % 1 <> 0 or h::numeric not between 1 and 168 then bad := true;
+    end if;
+  end loop;
+  if bad then raise exception 'Use 1 to 6 whole numbers of hours, from 1 to 168' using errcode = '22023'; end if;
   return new;
 end $$;
 create trigger guard_setting before update on public.platform_settings for each row execute function private.guard_setting();
