@@ -1,6 +1,5 @@
 {
   "cleanUrls": true,
-  "crons": [{ "path": "/api/cleanup", "schedule": "0 4 * * *" }],
   "headers": [
     {
       "source": "/(.*)",

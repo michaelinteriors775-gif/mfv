@@ -911,17 +911,6 @@ body.modal-open { overflow: hidden; }
 .qt-links li:last-child { border-bottom: 0; }
 .ql-main { flex: 1 1 320px; }
 
-.adm { padding-bottom: 96px; }
-.adm .h-md { margin: 44px 0 14px; }
-.adm-login { max-width: 560px; }
-.adm-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-.adm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 24px 32px; margin: 0; padding-top: 16px; border-top: 1px solid var(--ink); }
-.adm-grid dt { font-size: 14px; color: var(--muted); }
-.adm-grid dd { margin: 2px 0 0; font-size: 34px; font-weight: 760; font-stretch: 80%; line-height: 1.1; }
-.adm-grid p { font-size: 13px; color: var(--muted); }
-.adm-store { max-width: 560px; display: grid; gap: 8px; margin-bottom: 28px; }
-.adm-store .bar { background: var(--paper-3); }
-
 /* ---------- Accounts ---------- */
 .acct { align-self: center; margin-left: auto; padding: 8px 14px; font-weight: 650; font-size: 15px; white-space: nowrap; }
 .acct:hover { text-decoration: underline; text-underline-offset: 4px; }

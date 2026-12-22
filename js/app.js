@@ -36,7 +36,7 @@
       '</div><div class="wrap" aria-hidden="true"><p class="foot-mark">MFV<span>.</span></p></div><div class="wrap foot-base"><span>© ' + new Date().getFullYear() + ' Miko File Converter. Free to use.</span><span>Made for the open web · Works in Chrome, Edge, Firefox and Safari</span></div></footer>';
   }
 
-  const TITLES = { tools: 'All tools', about: 'About', help: 'Help', privacy: 'Privacy policy', terms: 'Terms of use', formats: 'Supported formats', contact: 'Contact', admin: 'Owner dashboard', signin: 'Sign in', register: 'Create an account', forgot: 'Reset your password', confirm: 'Confirm', account: 'Your account' };
+  const TITLES = { tools: 'All tools', about: 'About', help: 'Help', privacy: 'Privacy policy', terms: 'Terms of use', formats: 'Supported formats', contact: 'Contact', signin: 'Sign in', register: 'Create an account', forgot: 'Reset your password', confirm: 'Confirm', account: 'Your account' };
 
   function route() {
     leaveFns.forEach(fn => { try { fn(); } catch (e) { /* ignore */ } }); leaveFns = [];

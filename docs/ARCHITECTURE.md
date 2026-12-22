@@ -55,7 +55,7 @@ Two things in the current code affect the design:
 | **Move the transfer API from Vercel Functions to Edge Functions** | Both apps then share one backend, and all secrets sit in one place. The current code uses web-standard requests, so it ports with modest changes |
 | **Admin as its own deployment** | It gets its own address, loads no conversion libraries, and never shares a session with the public site |
 
-The current `api/` code is removed only after its replacement passes the same tests.
+The earlier `api/` code was removed once its replacement passed its tests.
 
 ### Edge Functions
 
@@ -144,7 +144,7 @@ create policy "staff read security events" on security_events for select to auth
 
 ## 5. Admin application
 
-A second Vercel project built from an `admin/` folder in the same repository, using the same Supabase project. It replaces the simple `#/admin` page and its shared key.
+A second Vercel project built from an `admin/` folder in the same repository, using the same Supabase project. It replaces the earlier `#/admin` page and its shared key, which have been removed.
 
 | Permission | Super Admin | Admin | Support | Analyst |
 | --- | --- | --- | --- | --- |

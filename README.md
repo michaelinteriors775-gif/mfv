@@ -34,11 +34,9 @@ The site is static files, so any static host works. Accounts and cloud links swi
 | `js/app.js` | Header, product switch, footer and router |
 | `js/transfer.js`, `js/transfer-ui.js` | Direct transfer engine; Send and Receive pages |
 | `js/cloud.js`, `js/cloud-ui.js` | Cloud link engine; upload, share, download and My links screens |
-| `js/admin.js` | Owner dashboard at `#/admin` |
 | `js/account*.js`, `js/dashboard.js`, `js/config.js` | Accounts, dashboard, and the public Supabase settings |
 | `supabase/migrations/`, `supabase/tests/` | Database, access rules and limits, with their tests |
 | `supabase/functions/` | Server code: `transfers`, `jobs` (cleanup), `track` (counters), `account`, `send-email` |
-| `api/` | The earlier transfer server. No longer used; to be removed once the new one passes its tests |
 
 To add a tool, add an entry in `js/tools.js`. The workspace UI is generated from its `options` list.
 
