@@ -37,7 +37,8 @@ select is_empty($$ select p.proname from pg_proc p join pg_namespace n on n.oid 
 select set_eq($$ select p.proname::text collate "default" from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute')
     and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e') $$,
-  array['admin_set_user_status','admin_set_staff_role','admin_remove_staff','admin_set_setting','my_staff_access','create_support_request','reply_support_request','record_direct_transfer'], 'signed-in users can call only these functions');
+  array['admin_set_user_status','admin_set_staff_role','admin_remove_staff','admin_set_setting','my_staff_access','create_support_request','reply_support_request','record_direct_transfer',
+        'admin_overview','admin_usage','admin_list_users','admin_people','admin_view_user','admin_delete_user','admin_revoke_transfer','admin_reply_support','admin_update_support','admin_notify_user','admin_announce'], 'signed-in users can call only these functions');
 
 select is_empty($$ select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname in ('public', 'private') and p.prosecdef and not coalesce(p.proconfig::text like '%search_path%', false) $$, 'privileged functions pin their search path');

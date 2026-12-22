@@ -1,7 +1,7 @@
 # Minimal static file server for local testing of MFV (Windows PowerShell, no installs needed).
-# Usage:  powershell -ExecutionPolicy Bypass -File serve.ps1 [-Port 8080]   then open http://localhost:8080/
-param([int]$Port = 8080)
-$root = [IO.Path]::GetFullPath((Split-Path -Parent $MyInvocation.MyCommand.Path))
+# Usage:  powershell -ExecutionPolicy Bypass -File serve.ps1 [-Port 8080] [-Dir admin]   then open http://localhost:8080/
+param([int]$Port = 8080, [string]$Dir = ".")
+$root = [IO.Path]::GetFullPath((Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) $Dir))
 $types = @{ '.html'='text/html; charset=utf-8'; '.js'='text/javascript; charset=utf-8'; '.mjs'='text/javascript; charset=utf-8'; '.css'='text/css; charset=utf-8';
   '.svg'='image/svg+xml'; '.png'='image/png'; '.jpg'='image/jpeg'; '.json'='application/json'; '.pdf'='application/pdf'; '.ico'='image/x-icon'; '.md'='text/plain; charset=utf-8' }
 # Send the same site-wide headers as production, so security rules are tested locally too.

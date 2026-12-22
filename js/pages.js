@@ -209,5 +209,21 @@
       '<h2>Before you write</h2><p>Many common questions are answered in the <a href="#/help">Help centre</a>. If a file fails to convert, please tell us the tool, your browser and device, and the error message. <b>Please don’t send us your files.</b></p>');
   };
 
+  /* Opened from the link in an announcement email. Needs a click, because mail scanners open links by themselves. */
+  S.pages.unsubscribe = function (root, user, token) {
+    const P = S.platform;
+    if (!P.supabaseUrl || !P.supabaseKey || !user || !token) return S.pages.notFound(root);
+    page(root, 'Unsubscribe', 'Stop getting emails about new MFV features. You will still get emails about your account and security.', '<p><button class="btn btn-primary" data-unsub>Unsubscribe</button></p><p class="lead" role="status" data-out></p>');
+    const b = root.querySelector('[data-unsub]'), out = root.querySelector('[data-out]');
+    b.onclick = async () => {
+      b.disabled = true; out.textContent = '';
+      try {
+        const r = await fetch(P.supabaseUrl + '/functions/v1/unsubscribe?' + new URLSearchParams({ u: user, t: token }), { method: 'POST', headers: { apikey: P.supabaseKey } }), j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.error || 'Something went wrong. Please try again.');
+        b.remove(); out.textContent = 'Done. You won’t get announcement emails any more.';
+      } catch (e) { b.disabled = false; out.textContent = e instanceof TypeError ? 'Could not reach MFV. Check your connection and try again.' : e.message; }
+    };
+  };
+
   S.pages.notFound = root => page(root, 'Page not found', 'That page doesn’t exist. It may have moved.', '<p><a class="btn btn-primary" href="#/tools">Browse all tools</a></p>', 'Not found');
 })(window.MFV);

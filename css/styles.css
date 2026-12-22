@@ -911,6 +911,7 @@ body.modal-open { overflow: hidden; }
 .qt-links li:last-child { border-bottom: 0; }
 .ql-main { flex: 1 1 320px; }
 
+.site-msg { padding: 10px 24px; background: var(--ink); color: var(--paper); text-align: center; font-weight: 560; overflow-wrap: anywhere; }
 /* ---------- Accounts ---------- */
 .acct { align-self: center; margin-left: auto; padding: 8px 14px; font-weight: 650; font-size: 15px; white-space: nowrap; }
 .acct:hover { text-decoration: underline; text-underline-offset: 4px; }

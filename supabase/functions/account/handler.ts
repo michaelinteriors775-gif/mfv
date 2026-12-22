@@ -1,6 +1,7 @@
 // Account actions that need the server key. The caller is always the signed-in user, acting on their own account.
 import { admin, cors, type Env, type Fetch, json, needsTwoStep, session } from "../_shared/http.ts";
 import { send } from "../_shared/email.ts";
+import { compose } from "../_shared/queued.ts";
 
 const RECENT_SECONDS = 600; // deleting needs a sign-in within the last 10 minutes
 
@@ -22,15 +23,16 @@ export async function handle(req: Request, env: Env, f: Fetch = fetch): Promise<
   };
 
   if (input.action === "welcome") {
-    // Take the queued email in one step, so two tabs cannot both send it.
-    const r = await call("PATCH", `/rest/v1/email_outbox?to_user=eq.${user.id}&template=eq.welcome&status=eq.queued`, { status: "sending", attempts: 1 }, { prefer: "return=representation" });
+    // Take the queued email in one step, so two tabs or the scheduled queue cannot also send it. If sending fails, the queue tries later.
+    const r = await call("PATCH", `/rest/v1/email_outbox?to_user=eq.${user.id}&template=eq.welcome&status=eq.queued`, { status: "sending", attempts: 1, send_after: new Date(Date.now() + 900e3).toISOString() }, { prefer: "return=representation" });
     const rows = r.ok ? await r.json() : [];
     if (!rows.length) return reply(200, { sent: false });
     let ok = true;
     try {
-      await send(env, f, user.email, { subject: "Welcome to MFV", heading: "Your account is ready", body: ["Convert files in your browser, send them to any device, and keep track of both in one place.", "Converting still happens on your own device. Having an account doesn't change that."], button: ["Open MFV", env("SITE_URL") + "/#/account"], foot: "You're receiving this because you created an MFV account." }, "welcome-" + user.id);
+      const q = { id: rows[0].id, to_user: user.id, email: user.email, template: "welcome", payload: {} };
+      await send(env, f, q.email, (await compose(env, q))[0], "queued-" + q.id);
     } catch { ok = false; }
-    await call("PATCH", `/rest/v1/email_outbox?id=eq.${rows[0].id}`, ok ? { status: "sent", sent_at: new Date().toISOString() } : { status: "failed", last_error: "Could not send" });
+    await call("PATCH", `/rest/v1/email_outbox?id=eq.${rows[0].id}`, ok ? { status: "sent", sent_at: new Date().toISOString() } : { status: "queued", last_error: "Could not send", send_after: new Date(Date.now() + 600e3).toISOString() });
     return reply(200, { sent: ok });
   }
 

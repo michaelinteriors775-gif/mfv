@@ -65,7 +65,7 @@ The earlier `api/` code was removed once its replacement passed its tests.
 | `account` | Delete account, export data, sign out other devices |
 | `admin` | Staff actions that need the server key, such as deleting an account. Other staff actions are database functions that check permission and log in one step |
 | `send-email` | Called by Supabase Auth for verification and reset emails |
-| `jobs` | Deletes stored files whose links have ended. Expiry and removing old records run inside the database. Queued email joins it in Phase 5 |
+| `jobs` | Deletes stored files whose links have ended. Expiry and removing old records run inside the database. Also sends queued email |
 | `track` | Anonymous conversion totals (as now) |
 
 ## 3. Database schema

@@ -1,6 +1,8 @@
 // Run with: deno test supabase/functions/tests
 import { handle as transfers, normCode, safeName } from "../transfers/handler.ts";
 import { handle as jobs } from "../jobs/handler.ts";
+import { handle as unsubscribe } from "../unsubscribe/handler.ts";
+import { compose, unsubscribeToken } from "../_shared/queued.ts";
 import { handle as track } from "../track/handler.ts";
 import { presign } from "../_shared/storage.ts";
 import { sha256 } from "../_shared/http.ts";
@@ -11,17 +13,18 @@ const vars: Record<string, string> = { SITE_URL: SITE, SUPABASE_URL: "https://db
 const env = (n: string) => vars[n];
 // deno-lint-ignore no-explicit-any
 type Call = { method: string; path: string; host: string; body: any };
-type World = { status?: string; owner?: string | null; token?: string; stored?: number | null; limit?: boolean; user?: string | null; factors?: unknown[]; rpc?: Record<string, [number, unknown]>; r2?: number; queue?: string[][] };
+type World = { status?: string; owner?: string | null; token?: string; stored?: number | null; limit?: boolean; user?: string | null; factors?: unknown[]; rpc?: Record<string, [number, unknown]>; r2?: number; queue?: string[][]; mail?: unknown[][]; resend?: number };
 
 /** A pretend database and storage that records every call. */
 async function world(o: World = {}) {
-  const calls: Call[] = [], hash = await sha256(o.token ?? "tok"), queue = [...(o.queue ?? [])];
+  const calls: Call[] = [], hash = await sha256(o.token ?? "tok"), queue = [...(o.queue ?? [])], mail = [...(o.mail ?? [])];
   const row = { id: ID, owner_id: o.owner ?? null, status: o.status ?? "ready", owner_token_hash: hash, total_bytes: 5, downloads: 0, created_at: new Date().toISOString(), expires_at: new Date(Date.now() + 3600e3).toISOString(), files: [{ fid: "f1", name: "a.txt", size: 5, mime: "text/plain", storage_key: KEY }] };
   const f = ((u: string, init: RequestInit) => {
     const url = new URL(String(u)), c = { method: init.method!, host: url.host, path: url.pathname + url.search, body: init.body ? JSON.parse(String(init.body)) : null };
     calls.push(c);
     const R = (s: number, b: unknown, h = {}) => Promise.resolve(new Response(init.method === "HEAD" || s === 204 ? null : JSON.stringify(b), { status: s, headers: h }));
     if (url.host.endsWith("r2.cloudflarestorage.com")) return init.method === "HEAD" ? (o.stored === null ? R(404, null) : R(200, null, { "content-length": String(o.stored ?? 5) })) : R(o.r2 ?? 204, {});
+    if (url.host === "api.resend.com") return R(o.resend ?? 200, {});
     if (url.pathname === "/auth/v1/user") return o.user ? R(200, { id: o.user, factors: o.factors }) : R(401, {});
     const fn = url.pathname.split("/rpc/")[1];
     if (fn && o.rpc?.[fn]) return R(...o.rpc[fn]);
@@ -30,6 +33,7 @@ async function world(o: World = {}) {
     if (fn === "issue_download") return R(200, row.files);
     if (fn === "check_jobs_key") return R(200, c.body.p_key === JOBS);
     if (fn === "take_storage_deletions") return R(200, queue.shift() ?? []);
+    if (fn === "take_emails") return R(200, mail.shift() ?? []);
     if (fn) return R(200, true);
     if (url.pathname.endsWith("platform_settings")) return R(200, [{ key: "transfer_max_mb", value: 50 }]);
     return R(200, url.search.includes(ID) || url.search.includes("code_hash") ? [row] : []);
@@ -107,12 +111,44 @@ Deno.test("codes and names are cleaned", () => {
 });
 Deno.test("the cleanup job needs the database's key, and finishes only what was deleted", async () => {
   const run = (key: string, w: { f: typeof fetch }) => jobs(new Request("https://fn.test", { method: "POST", headers: { "x-mfv-jobs-key": key } }), env, w.f);
-  const a = await world({ queue: [["k1", "k2"], ["k3"]] }), r = await run(JOBS, a); eq(await r.json(), { deleted: 3, failed: 0 }); eq(a.did("finish_storage_deletions").map((c) => c.body.p_keys), [["k1", "k2"], ["k3"]]);
-  const b = await world({ queue: [["k1"]], r2: 500 }); eq(await (await run(JOBS, b)).json(), { deleted: 0, failed: 1 }); eq(b.did("finish_storage_deletions").length, 0);
+  const a = await world({ queue: [["k1", "k2"], ["k3"]] }), r = await run(JOBS, a); eq(await r.json(), { files: { deleted: 3, failed: 0 }, emails: "not set up" }); eq(a.did("finish_storage_deletions").map((c) => c.body.p_keys), [["k1", "k2"], ["k3"]]);
+  const b = await world({ queue: [["k1"]], r2: 500 }); eq(await (await run(JOBS, b)).json(), { files: { deleted: 0, failed: 1 }, emails: "not set up" }); eq(b.did("finish_storage_deletions").length, 0);
   const c = await world({ queue: [["k1"]] }); eq((await run("x".repeat(64), c)).status, 401); eq((await run("", c)).status, 401); eq(c.did("take_storage_deletions").length, 0);
 });
 Deno.test("totals carry no personal details and reject anything unexpected", async () => {
   const go = async (body: unknown, o: World = {}) => { const w = await world(o); return [(await track(ask("POST", "", { body }), env, w.f)).status, w.did("track_usage").map((c) => c.body)]; };
   eq(await go({ type: "convert", tool: "txt-to-pdf", files: 2, name: "private.txt" }), [200, [{ p_metric: "conversions", p_tool: "txt-to-pdf", p_count: 1 }, { p_metric: "conversion_files", p_tool: "", p_count: 2 }]]);
   eq(await go({ type: "convert", tool: "<script>" }), [400, []]); eq(await go({ type: "direct", event: "hacked" }), [400, []]); eq(await go({ type: "convert-failed" }, { limit: false }), [200, []]);
+});
+
+const USER = "00000000-0000-0000-0000-000000000010";
+const mailEnv = (n: string) => ({ RESEND_API_KEY: "re_test", EMAIL_FROM: "MFV <hi@mfv.test>" } as Record<string, string>)[n] ?? vars[n];
+const runJobs = (w: { f: typeof fetch }, e = mailEnv) => jobs(new Request("https://fn.test", { method: "POST", headers: { "x-mfv-jobs-key": JOBS } }), e, w.f, 0);
+const queued = (id: number, template: string, payload: unknown = {}) => ({ id, to_user: USER, email: "a@b.test", template, payload });
+Deno.test("queued emails are sent and reported one by one", async () => {
+  const w = await world({ mail: [[queued(1, "support_reply", { id: "r1", subject: "Help" }), queued(2, "account_deleted")], [queued(3, "welcome")]] });
+  eq((await (await runJobs(w)).json()).emails, { sent: 3, unsent: 0 });
+  eq(w.did("finish_email").map((c) => [c.body.p_id, c.body.p_ok]), [[1, true], [2, true], [3, true]]);
+});
+Deno.test("a failed or unknown email is reported and the rest wait", async () => {
+  const a = await world({ mail: [[queued(1, "welcome")], [queued(2, "welcome")]], resend: 500 });
+  eq((await (await runJobs(a)).json()).emails, { sent: 0, unsent: 1 }); eq(a.did("finish_email")[0].body, { p_id: 1, p_ok: false, p_error: "Resend answered 500" }); eq(a.did("take_emails").length, 1);
+  const b = await world({ mail: [[queued(1, "nope")]] }); await runJobs(b); eq(b.did("finish_email")[0].body.p_ok, false); eq(b.calls.filter((c) => c.host === "api.resend.com").length, 0);
+});
+Deno.test("email still goes out when storage is not set up, and nothing is taken when email is not", async () => {
+  const a = await world({ mail: [[queued(1, "welcome")]] }); eq(await (await runJobs(a, (n) => n.startsWith("R2_") ? undefined as unknown as string : mailEnv(n))).json(), { files: "not set up", emails: { sent: 1, unsent: 0 } });
+  const b = await world({ mail: [[queued(1, "welcome")]] }); await runJobs(b, env); eq(b.did("take_emails").length, 0);
+});
+Deno.test("announcements carry a working unsubscribe link, and staff text cannot add HTML", async () => {
+  const w = await world({ mail: [[queued(1, "announcement", { title: "News", body: "One\n<b>Two</b>" })]] }); await runJobs(w);
+  const m = w.calls.find((c) => c.host === "api.resend.com")!.body, link = m.headers["List-Unsubscribe"].slice(1, -1);
+  eq(m.headers["List-Unsubscribe-Post"], "List-Unsubscribe=One-Click"); eq(m.html.includes("<b>Two"), false); eq(m.text.includes(`${SITE}/#/unsubscribe/${USER}/`), true);
+  const x = await world(); eq((await unsubscribe(new Request(link, { method: "POST", body: "List-Unsubscribe=One-Click" }), env, x.f)).status, 200); eq(x.did("unsubscribe")[0].body, { p_user: USER });
+});
+Deno.test("nobody can unsubscribe someone else, and opening the link does nothing", async () => {
+  const t = await unsubscribeToken(env, USER), w = await world(), go = (u: string, k: string, method = "POST") => unsubscribe(new Request(`https://fn.test/?u=${u}&t=${k}`, { method }), env, w.f);
+  eq([(await go(USER.replace("10", "11"), t)).status, (await go(USER, "")).status, (await go("x", t)).status, (await go(USER, t, "GET")).status], [400, 400, 400, 405]); eq(w.did("unsubscribe").length, 0);
+});
+Deno.test("a suspension email gives the reason and end date", async () => {
+  const [m] = await compose(env, queued(1, "account_status", { status: "suspended", until: "2027-01-05T10:00:00Z", reason: "Spam" })); eq(m.body.slice(0, 2), ["You can use it again from 5 January 2027.", "Reason: Spam"]);
 });

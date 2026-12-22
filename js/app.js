@@ -36,7 +36,7 @@
       '</div><div class="wrap" aria-hidden="true"><p class="foot-mark">MFV<span>.</span></p></div><div class="wrap foot-base"><span>© ' + new Date().getFullYear() + ' Miko File Converter. Free to use.</span><span>Made for the open web · Works in Chrome, Edge, Firefox and Safari</span></div></footer>';
   }
 
-  const TITLES = { tools: 'All tools', about: 'About', help: 'Help', privacy: 'Privacy policy', terms: 'Terms of use', formats: 'Supported formats', contact: 'Contact', signin: 'Sign in', register: 'Create an account', forgot: 'Reset your password', confirm: 'Confirm', account: 'Your account' };
+  const TITLES = { tools: 'All tools', about: 'About', help: 'Help', privacy: 'Privacy policy', terms: 'Terms of use', formats: 'Supported formats', contact: 'Contact', signin: 'Sign in', register: 'Create an account', forgot: 'Reset your password', confirm: 'Confirm', account: 'Your account', unsubscribe: 'Unsubscribe' };
 
   function route() {
     leaveFns.forEach(fn => { try { fn(); } catch (e) { /* ignore */ } }); leaveFns = [];
@@ -79,6 +79,16 @@
 
   function closeDrawer() { const d = $('#drawer'); if (d) { d.hidden = true; $('.menu-btn').setAttribute('aria-expanded', 'false'); } }
 
+  /* A message from the site's owner, set in the admin app. Only asked for once the platform is connected. */
+  async function siteMessage() {
+    const P = S.platform; if (!P.supabaseUrl || !P.supabaseKey) return;
+    try {
+      const r = await fetch(P.supabaseUrl + '/rest/v1/platform_settings?key=eq.maintenance_message&select=value', { headers: { apikey: P.supabaseKey } });
+      const t = r.ok && ((await r.json())[0] || {}).value; if (typeof t !== 'string' || !t.trim()) return;
+      const p = document.createElement('p'); p.className = 'site-msg'; p.setAttribute('role', 'status'); p.textContent = t; $('.site-head').before(p);
+    } catch (e) { /* the site works without it */ }
+  }
+
   function boot() {
     document.body.insertAdjacentHTML('afterbegin', header());
     document.body.insertAdjacentHTML('beforeend', footer());
@@ -97,6 +107,7 @@
     addEventListener('drop', e => { if (!e.target.closest || !e.target.closest('.dropzone')) { e.preventDefault(); const dz = $('.dropzone:not([hidden])'); if (dz && e.dataTransfer.files.length) { const ev = new DragEvent('drop', { dataTransfer: e.dataTransfer, bubbles: true, cancelable: true }); dz.dispatchEvent(ev); } } });
     addEventListener('hashchange', route);
     S.auth.start();
+    siteMessage();
     route();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

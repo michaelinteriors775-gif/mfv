@@ -23,11 +23,11 @@ ${m.button ? `<p style="margin:24px 0"><a href="${esc(m.button[1])}" style="disp
   return { html, text };
 }
 
-export async function send(env: Env, f: Fetch, to: string, m: Message, id?: string): Promise<void> {
+export async function send(env: Env, f: Fetch, to: string, m: Message, id?: string, extra?: Record<string, string>): Promise<void> {
   const r = await f("https://api.resend.com/emails", {
     method: "POST",
     headers: { authorization: "Bearer " + env("RESEND_API_KEY"), "content-type": "application/json", ...(id ? { "idempotency-key": id } : {}) },
-    body: JSON.stringify({ from: env("EMAIL_FROM"), to: [to], subject: m.subject, ...render(m, env("SITE_URL") ?? "") }),
+    body: JSON.stringify({ from: env("EMAIL_FROM"), to: [to], subject: m.subject, ...render(m, env("SITE_URL") ?? ""), ...(extra && Object.keys(extra).length ? { headers: extra } : {}) }),
     signal: AbortSignal.timeout(4000), // Supabase waits 5 seconds
   });
   if (!r.ok) throw new Error("Resend answered " + r.status);

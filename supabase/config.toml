@@ -16,7 +16,8 @@ verify_jwt = false
 [functions.account]
 verify_jwt = false
 
-# Guests can use these. transfers checks tokens and sessions itself, jobs checks a key held by the database.
+# Guests can use these. transfers checks tokens and sessions itself, jobs checks a key held by the database,
+# unsubscribe checks the token in the email link.
 [functions.transfers]
 verify_jwt = false
 
@@ -24,4 +25,7 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.track]
+verify_jwt = false
+
+[functions.unsubscribe]
 verify_jwt = false

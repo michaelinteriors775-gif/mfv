@@ -51,7 +51,7 @@ The database then ends expired links and deletes their files every 5 minutes. It
 
 ### Limits
 
-Limits are kept in the `platform_settings` table and enforced by the database. The admin app (Phase 5) will edit them.
+Limits are kept in the `platform_settings` table and enforced by the database. A Super Admin can change them in the admin app ([docs/SETUP-ADMIN.md](docs/SETUP-ADMIN.md)).
 
 | Setting | Default | Meaning |
 | --- | --- | --- |

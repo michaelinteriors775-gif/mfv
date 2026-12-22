@@ -21,7 +21,7 @@
   let settings = null;
   D.forget = () => { settings = null; unread(0); if (live) { live(); live = null; } };
   D.settings = async function () {
-    if (!settings || settings.user_id !== uid()) settings = (await db(c => c.from('user_settings').select('user_id,save_history,save_file_names').eq('user_id', uid()).single())).data;
+    if (!settings || settings.user_id !== uid()) settings = (await db(c => c.from('user_settings').select('user_id,save_history,save_file_names,email_announcements').eq('user_id', uid()).single())).data;
     return settings;
   };
   /* Called after each conversion. Only for signed-in people, and only what their privacy settings allow. */
@@ -184,7 +184,7 @@
     m.innerHTML = loading; const s = await D.settings(); if (!m.isConnected) return;
     const sw = (k, t, d) => '<label class="ac-sw"><input type="checkbox" name="' + k + '"' + (s[k] ? ' checked' : '') + '><span><b>' + t + '</b><span class="muted">' + d + '</span></span></label>';
     m.innerHTML = '<div class="ac-head"><div><h2 class="h-md">Privacy</h2><p class="muted">Changes are saved straight away.</p></div></div><div class="card ac-list">' +
-      sw('save_history', 'Keep my history', 'Conversions and transfers: the tool, number of files, sizes and time. Never the files.') + sw('save_file_names', 'Include file names in my history', 'Off unless you want it. Names can reveal what a file is about.') + '</div>' +
+      sw('save_history', 'Keep my history', 'Conversions and transfers: the tool, number of files, sizes and time. Never the files.') + sw('save_file_names', 'Include file names in my history', 'Off unless you want it. Names can reveal what a file is about.') + sw('email_announcements', 'Email me about new features', 'Off unless you want it. You can unsubscribe from any of these emails.') + '</div>' +
       '<div class="card ac-list"><section class="ac-row"><div><h3 class="h-sm">Download my data</h3><p class="muted">Everything saved with your account, in one file.</p></div><button class="btn btn-ghost" data-export>' + icon('download') + 'Download</button></section>' +
       '<section class="ac-row"><div><h3 class="h-sm">Delete my account</h3><p class="muted">Removes your account and everything saved with it.</p></div><a class="btn btn-ghost" href="#/account/security">Go to Security</a></section></div>';
     const names = $('[name=save_file_names]', m); names.disabled = !s.save_history;
