@@ -56,7 +56,7 @@
     wire($('form', m), async v => { await A.verifyCode(v.code); then(); });
     $('[data-out]', m).onclick = async () => { await A.signOut().catch(() => {}); S.pages.signin($('#main')); };
   }
-  const goAccount = () => { if (/^#\/account/.test(location.hash)) S.pages.account($('#main')); else location.hash = '#/account'; };
+  const goAccount = () => { S.dash.watch(); if (/^#\/account/.test(location.hash)) dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = '#/account'; };
   const welcome = () => A.server({ action: 'welcome' }).catch(() => { /* only an email; the account works without it */ });
 
   S.pages.signin = function (root) {
@@ -129,32 +129,43 @@
     });
   };
 
-  /* ---------- account and security ---------- */
-  S.pages.account = async function (root) {
-    const m = shell(root, 'Your account.'); if (!m) return;
-    m.innerHTML = '<p class="muted"><span class="spinner sm"></span> Loading…</p>';
-    let u, factors;
+  /* ---------- dashboard ---------- */
+  S.pages.account = async function (root, section, id) {
+    const wrap = shell(root, 'Your account.'); if (!wrap) return;
+    wrap.innerHTML = '<p class="muted"><span class="spinner sm"></span> Loading…</p>';
+    let m = wrap;
+    const again = () => S.pages.account(root, section, id);
     try {
-      u = await A.refresh();
-      if (!m.isConnected) return;
+      const u = await A.refresh();
+      if (!wrap.isConnected) return;
       if (!u || A.needsCode) { location.hash = '#/signin'; return; }
-      u = (await A.do(a => a.getUser())).user; factors = (await A.do(a => a.mfa.listFactors())).totp;
+      const cur = S.dash.SECTIONS.some(x => x[0] === section) ? section : 'history';
+      wrap.innerHTML = '<div class="ac-grid"><nav class="ac-nav" aria-label="Account">' + S.dash.SECTIONS.map(([k, t, ic]) => '<a href="#/account/' + k + '"' + (k === cur ? ' class="on" aria-current="page"' : '') + '>' + icon(ic) + t + (k === 'notifications' ? '<span class="ac-n" data-unread' + (A.unread ? '' : ' hidden') + '>' + (A.unread || '') + '</span>' : '') + '</a>').join('') +
+        '<button class="btn btn-ghost btn-sm" data-signout>Sign out</button></nav><div class="ac-main"></div></div>';
+      $('[data-signout]', wrap).onclick = async e => { e.currentTarget.disabled = true; await A.signOut().catch(() => {}); location.hash = '#/'; S.toast('Signed out', 'ok'); };
+      const on = $('.ac-nav .on', wrap); if (on) on.parentNode.scrollLeft = on.offsetLeft - 20; // phones: keep the current tab in view
+      m = $('.ac-main', wrap);
+      await (cur === 'security' ? security(m, again) : S.dash[cur](m, id));
     } catch (e) {
       if (!m.isConnected) return;
-      if (e.status === 401 || e.status === 403) { const why = A.explain(e); await A.signOut().catch(() => {}); m.innerHTML = panel(false, 'You’ve been signed out', why, '<a class="btn btn-primary" href="#/signin">Sign in</a>'); return; }
-      m.innerHTML = panel(false, 'Could not load your account', A.explain(e), '<button class="btn btn-primary" data-re>Try again</button>'); $('[data-re]', m).onclick = () => S.pages.account(root); return;
+      if (e.name === 'AuthApiError' && (e.status === 401 || e.status === 403)) { const why = A.explain(e); await A.signOut().catch(() => {}); wrap.innerHTML = panel(false, 'You’ve been signed out', why, '<a class="btn btn-primary" href="#/signin">Sign in</a>'); return; }
+      m.innerHTML = panel(false, 'Could not load this page', A.explain(e), '<button class="btn btn-primary" data-re>Try again</button>'); $('[data-re]', m).onclick = again;
     }
+  };
+
+  async function security(m, again) {
+    m.innerHTML = '<p class="muted"><span class="spinner sm"></span> Loading…</p>';
+    const u = (await A.do(a => a.getUser())).user, factors = (await A.do(a => a.mfa.listFactors())).totp;
     if (!m.isConnected) return;
     const hasPass = (u.identities || []).some(i => i.provider === 'email');
     const row = (id, title, text, btn) => '<section class="ac-row" data-row="' + id + '"><div><h2 class="h-sm">' + title + '</h2><p class="muted">' + text + '</p></div><button class="btn btn-ghost" data-open="' + id + '">' + btn + '</button><div class="ac-slot"></div></section>';
-    m.innerHTML = '<div class="card ac-list">' +
+    m.innerHTML = '<div class="ac-head"><h2 class="h-md">Security</h2></div><div class="card ac-list">' +
       row('email', 'Email', esc(u.email) + (u.new_email ? '. Waiting for you to confirm ' + esc(u.new_email) + '.' : ''), 'Change') +
       row('pass', 'Password', hasPass ? 'Changing it signs out your other devices.' : 'You sign in with Google. Add a password if you’d like another way in.', hasPass ? 'Change' : 'Add') +
       row('mfa', 'Two-step sign-in', factors.length ? 'On. We ask for a code from your authenticator app when you sign in.' : 'Off. Add a code from an authenticator app, so a stolen password isn’t enough.', factors.length ? 'Turn off' : 'Turn on') +
       row('others', 'Other devices', 'Sign out everywhere except here.', 'Sign out others') +
       row('delete', 'Delete account', 'Removes your account and everything saved with it. This can’t be undone.', 'Delete') +
-      '</div><p><button class="btn btn-ink" data-signout>Sign out</button></p>';
-    const again = () => S.pages.account(root);
+      '</div>';
     const inline = (slot, html, btn) => { slot.innerHTML = '<form class="ac-inline" novalidate>' + html + '<div class="ac-bot"></div><div class="issues" role="alert"></div><div class="row-gap"><button class="btn btn-primary" type="submit">' + btn + '</button><button class="btn btn-ghost" type="button" data-close>Cancel</button></div></form>'; return $('form', slot); };
     const OPEN = {
       email: s => wire(inline(s, field('email', 'New email', 'email', 'email', 'We’ll send a link to both your old and new address.'), 'Send links'), async v => { await A.do(a => a.updateUser({ email: v.email.trim() })); S.toast('Check both inboxes to finish', 'ok'); again(); }),
@@ -179,13 +190,12 @@
         try { await A.server({ action: 'delete', confirm: v.confirm }); }
         catch (e) { if (e.code === 'reauth') throw new Error('For your security, sign out and sign in again, then delete within 10 minutes.'); throw e; }
         await A.signOut().catch(() => {});
-        m.innerHTML = panel(true, 'Your account is deleted', 'Your profile, history and settings have been removed.', '<a class="btn btn-primary" href="#/">Back to MFV</a>');
+        m.closest('.ac-wrap').innerHTML = panel(true, 'Your account is deleted', 'Your profile, history and settings have been removed.', '<a class="btn btn-primary" href="#/">Back to MFV</a>');
       }, hasPass)
     };
     m.onclick = async e => {
       const b = e.target.closest('button'); if (!b) return;
-      if (b.hasAttribute('data-signout')) { b.disabled = true; await A.signOut().catch(() => {}); location.hash = '#/'; S.toast('Signed out', 'ok'); }
-      else if (b.hasAttribute('data-close')) b.closest('.ac-slot').innerHTML = '';
+      if (b.hasAttribute('data-close')) b.closest('.ac-slot').innerHTML = '';
       else if (b.dataset.open) {
         S.$$('.ac-slot', m).forEach(x => { x.innerHTML = ''; });
         const s = $('.ac-slot', b.closest('.ac-row'));

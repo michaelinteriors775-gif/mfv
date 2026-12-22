@@ -73,6 +73,13 @@ Put the project address and the **publishable** key (`sb_publishable_...`) in `j
 - Delete the account and confirm it can't sign in.
 - Set `signups_enabled` to `false` in `platform_settings`, and confirm registration is refused.
 
+- Convert a file while signed in, and check it appears under Conversions. Turn history off and check the next one does not.
+- Change the password with the site open in another tab. The Notifications badge should go up by itself.
+- Open a support request and reply to it.
+- Download your data, and check the file opens.
+
+Arrives later: the list of your transfers (Phase 4), replies from support staff and announcement emails (Phase 5).
+
 ## Before real users register
 
 The privacy policy and terms must describe accounts and stored history (Phase 6).

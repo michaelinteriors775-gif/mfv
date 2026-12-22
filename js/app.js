@@ -44,7 +44,7 @@
     $$('.modal').forEach(m => m.remove()); document.body.classList.remove('modal-open');
     const main = $('#main');
     const hash = location.hash.replace(/^#\/?/, '');
-    const [a, b] = hash.split('/');
+    const [a, b, c2] = hash.split('/');
     let title = 'Free online file converter';
     main.classList.remove('enter'); void main.offsetWidth; main.classList.add('enter');
     if (!a) S.pages.home(main);
@@ -56,7 +56,7 @@
       const t = S.toolById(b);
       if (t) { S.renderTool(main, t); title = t.name + ' – free, private, in your browser'; } else S.pages.notFound(main);
     }
-    else if (S.pages[a] && a !== 'home' && a !== 'notFound' && a !== 'tools' && a !== 'transfer') { S.pages[a](main); title = TITLES[a] || a; }
+    else if (S.pages[a] && a !== 'home' && a !== 'notFound' && a !== 'tools' && a !== 'transfer') { S.pages[a](main, b, c2); title = TITLES[a] || a; }
     else { S.pages.notFound(main); title = 'Not found'; }
     document.title = title + ' · MFV';
     // active nav state

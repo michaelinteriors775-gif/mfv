@@ -46,8 +46,9 @@
     const fromTool = !!S.handoff.transfer;
     S.handoff.transfer = null;
     let sess = null, began = false;
-    let conf = null, method = T.supported() ? 'direct' : 'cloud', hours = 24, picking = false, left = false;
-    S.cloud.config().then(c => { conf = c; hours = c.limits.expiryHours[c.limits.expiryHours.length - 1]; if (picking && !left) pickStage(); });
+    let conf = null, method = T.supported() ? 'direct' : 'cloud', hours = 24, chose = false, picking = false, left = false;
+    S.cloud.config().then(c => { conf = c; hours = c.limits.expiryHours[c.limits.expiryHours.length - 1]; if (picking && !left) pickStage(); return c.cloud ? S.dash.expiry() : null; })
+      .then(h => { if (h && !chose && conf.limits.expiryHours.includes(h)) { hours = h; if (picking && !left && method === 'cloud') pickStage(); } });
     const sum = () => files.reduce((n, f) => n + f.size, 0);
     /* Why a cloud link can't be used for these files ('' = it can). */
     const cloudIssue = () => !conf ? 'Checking…' : !conf.cloud ? 'Not available yet on this site' : files.length > conf.limits.maxFiles ? 'Up to ' + conf.limits.maxFiles + ' files' : sum() > conf.limits.maxTransferBytes ? 'These files are over the ' + S.bytes(conf.limits.maxTransferBytes) + ' limit' : '';
@@ -82,7 +83,7 @@
           '<div class="qt-foot"><button class="btn btn-primary btn-lg" data-create' + (method === 'cloud' && cloudIssue() ? ' disabled' : '') + '>' + (method === 'cloud' ? icon('upload') + 'Upload and create link' : icon('transfer') + 'Start transfer') + '</button></div></div>' : '');
       main.onchange = e => {
         if (e.target.name === 'tx-method') { method = e.target.value; pickStage(); const r = $('[name="tx-method"]:checked', main); if (r) r.focus({ preventScroll: true }); }
-        else if (e.target.name === 'tx-hours') hours = +e.target.value;
+        else if (e.target.name === 'tx-hours') { hours = +e.target.value; chose = true; }
       };
       const dzEl = $('.qt-dz', main);
       S.dropzone(dzEl, { accept: ['*'], multiple: true, onFiles: fs => { files = files.concat(fs.filter(f => f.size > 0)); if (fs.some(f => !f.size)) S.toast('Empty files were skipped', 'err'); pickStage(); } });

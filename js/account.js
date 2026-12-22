@@ -16,7 +16,7 @@
   let client = null;
   A.client = () => client || (client = S.lib('supabase').then(lib => {
     const c = lib.createClient(P.supabaseUrl, P.supabaseKey, { auth: { flowType: 'pkce', storageKey: KEY, detectSessionInUrl: false } });
-    c.auth.onAuthStateChange((ev, s) => { A.user = s ? s.user : null; if (!s) A.needsCode = false; A.paint(); });
+    c.auth.onAuthStateChange((ev, s) => { A.user = s ? s.user : null; if (!s) { A.needsCode = false; S.dash.forget(); } A.paint(); });
     return c;
   }).catch(e => { client = null; throw e; }));
 
@@ -61,12 +61,12 @@
   A.paint = function () {
     S.$$('[data-acct]').forEach(l => {
       l.hidden = !A.on; const inn = A.user && !A.needsCode;
-      l.href = inn ? '#/account' : '#/signin'; l.textContent = inn ? 'Account' : 'Sign in';
+      l.href = inn ? '#/account' : '#/signin'; l.textContent = inn ? 'Account' + (A.unread ? ' (' + A.unread + ')' : '') : 'Sign in';
     });
   };
   A.start = function () {
     A.paint();
     let saved = null; try { saved = localStorage.getItem(KEY); } catch (e) { /* storage blocked */ }
-    if (A.on && saved && !A.arrival) A.refresh().catch(() => { /* offline: pages ask again when opened */ });
+    if (A.on && saved && !A.arrival) A.refresh().then(() => S.dash.watch()).catch(() => { /* offline: pages ask again when opened */ });
   };
 })(window.MFV);

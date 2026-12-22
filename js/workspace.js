@@ -155,6 +155,7 @@
         moreEl.insertAdjacentHTML('afterbegin', '<a href="#/tool/' + d.tool.id + '" data-tool="' + d.tool.id + '">Open ' + esc(d.tool.name) + '</a>');
         return;
       }
+      S.record(d.tool.id, st.files, results);
       st.results = results;
       showResults(d, (performance.now() - t0) / 1000, fails);
     }

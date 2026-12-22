@@ -1,6 +1,6 @@
 # MFV platform architecture
 
-Status: **approved, 22 December 2026.** Phase 1 is done ([SETUP-DATABASE.md](SETUP-DATABASE.md)). Phase 2 is written but not yet connected to a real project ([SETUP-ACCOUNTS.md](SETUP-ACCOUNTS.md)). Later phases are not built yet. The brief calls the product SFV; this document uses MFV, the name the live site has now.
+Status: **approved, 22 December 2026.** Phase 1 is done ([SETUP-DATABASE.md](SETUP-DATABASE.md)). Phases 2 (accounts) and 3 (user dashboard) are written but not yet connected to a real project ([SETUP-ACCOUNTS.md](SETUP-ACCOUNTS.md)). Later phases are not built yet. The brief calls the product SFV; this document uses MFV, the name the live site has now.
 
 ## 1. The existing project
 

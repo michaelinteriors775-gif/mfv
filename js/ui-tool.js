@@ -465,6 +465,7 @@
         return;
       }
       S.track({ type: 'convert', tool: tool.id, files: files.length });
+      S.record(tool.id, files, results);
       st.results = results; st.stage = 'done';
       showResults((performance.now() - t0) / 1000);
     }
