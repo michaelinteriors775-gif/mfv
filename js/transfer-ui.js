@@ -1,4 +1,4 @@
-/* MFV Quick Transfer pages: #/transfer (send), #/transfer/receive, #/receive/CODE */
+/* MFV Transfer pages: #/transfer (send), #/transfer/receive, #/transfer/links, #/receive/CODE (direct), #/get/ID (cloud) */
 (function (S) {
   'use strict';
   const { $, $$, esc, icon } = S;
@@ -6,41 +6,38 @@
   S.handoff.transfer = null;
 
   const fmtTime = ms => { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-  const rate = r => r > 0 ? S.bytes(r) + '/s' : '';
+  const UI = S.cloudUI;
+  const rateEta = p => (p.rate > 0 ? ' · ' + S.bytes(p.rate) + '/s' : '') + (p.rate > 0 && p.done > p.total * .03 && p.done < p.total ? ' · ' + UI.eta((p.total - p.done) / p.rate) : '');
   const fileIc = n => { const e = S.ext(n); return ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg', 'heic', 'bmp'].includes(e) ? 'image' : e === 'pdf' ? 'pdf' : e === 'zip' ? 'zip' : 'doc'; };
   const fileRow = (f, extra) => '<li class="qt-file"><span class="tile-icon sm c-util">' + icon(fileIc(f.name)) + '</span><div class="qt-fi"><p class="qt-fn" title="' + esc(f.name) + '">' + esc(f.name) + '</p><p class="muted sm">' + S.bytes(f.size) + '</p></div>' + (extra || '') + '</li>';
 
-  async function copy(text, what) {
-    try { await navigator.clipboard.writeText(text); S.toast(what + ' copied', 'ok'); }
-    catch (e) { S.toast('Could not copy. Select it and copy it manually.', 'err'); }
-  }
+  const copy = UI.copy;
 
   S.pages.transfer = function (root, mode, code) {
-    const receiving = mode === 'receive';
+    const HEAD = {
+      send: ['Send files.', 'From any device to any other. Pick files, show the code, done. No account, no app.'],
+      receive: ['Receive files.', 'Scan the QR code, open the link or type the code from the sending device.'],
+      links: ['My links.', 'Cloud links you created in this browser. Copy them again, or delete them before they expire.'],
+      get: ['Files for you.', 'Someone shared these files with you through MFV Transfer.']
+    }[mode];
+    const tab = (href, id, ic, label) => '<a href="' + href + '" class="' + (mode === id ? 'on' : '') + '"' + (mode === id ? ' aria-current="page"' : '') + '>' + icon(ic) + label + '</a>';
     root.innerHTML =
-      '<section class="page-head"><div class="wrap">' +
-      '<nav class="crumbs" aria-label="Breadcrumb"><a href="#/">Home</a>' + icon('arrow') + '<span aria-current="page">Quick Transfer</span></nav>' +
-      '<div class="th-row"><span class="tile-icon c-util lg">' + icon('transfer') + '</span><div><h1>Quick Transfer</h1>' +
-      '<p class="lead">Move files from one device to another, such as from your laptop to your phone. No account, no sign-in, no cloud storage.</p></div></div>' +
-      '<div class="seg qt-tabs" role="tablist">' +
-      '<a role="tab" href="#/transfer" class="' + (receiving ? '' : 'on') + '" aria-selected="' + !receiving + '">' + icon('send') + 'Send files</a>' +
-      '<a role="tab" href="#/transfer/receive" class="' + (receiving ? 'on' : '') + '" aria-selected="' + receiving + '">' + icon('receive') + 'Receive files</a></div>' +
+      '<section class="page-head tx-head"><div class="wrap"><p class="tx-mark">' + icon('transfer') + 'MFV Transfer</p>' +
+      '<h1>' + HEAD[0] + '</h1><p class="lead">' + HEAD[1] + '</p>' +
+      '<nav class="qt-tabs" aria-label="MFV Transfer">' + tab('#/transfer', 'send', 'send', 'Send') + tab('#/transfer/receive', 'receive', 'receive', 'Receive') + tab('#/transfer/links', 'links', 'layers', 'My links') + '</nav>' +
       '</div></section>' +
       '<section class="wrap qt-body"><div class="qt-main"></div>' +
-      '<aside class="qt-side card"><h2 class="h-sm">How Quick Transfer works</h2><ol class="qt-how">' +
-      '<li><b>Send:</b> pick your files and get a code, a link and a QR code.</li>' +
-      '<li><b>Receive:</b> on the other device, scan the QR code, open the link or type the code.</li>' +
-      '<li><b>Transfer:</b> the files go straight from one device to the other, encrypted.</li></ol>' +
-      '<div class="qt-facts"><p>' + icon('shield') + 'Files are never uploaded to or stored on a server.</p>' +
-      '<p>' + icon('clock') + 'Codes expire after ' + S.config.transfer.sessionMinutes + ' minutes and work for one transfer.</p>' +
-      '<p>' + icon('info') + 'Keep this page open on both devices until the transfer finishes.</p></div>' +
-      '<p class="muted sm">A small connection service helps the two devices find each other. It never sees your files. <a href="#/privacy">Details</a></p></aside></section>';
+      '<aside class="qt-side card"><h2 class="h-sm">Two ways to send</h2>' +
+      '<div class="tx-way">' + UI.badge('direct') + '<p>Files go straight between the two devices over an encrypted connection and are never stored. Both keep the page open. Codes last ' + S.config.transfer.sessionMinutes + ' minutes.</p></div>' +
+      '<div class="tx-way">' + UI.badge('cloud') + '<p>Files are uploaded to temporary storage and deleted when the link expires. The other person can download later. Not end-to-end encrypted.</p></div>' +
+      '<p class="muted sm">A connection service helps direct devices find each other. It never sees your files. <a href="#/privacy">Details</a></p></aside></section>';
     const main = $('.qt-main', root);
-    if (!T.supported()) {
-      main.innerHTML = '<div class="issue">' + icon('alert') + '<div><p>' + esc(T.explain({ type: 'browser-incompatible' })) + '</p></div></div>';
-      return;
-    }
-    if (receiving) receiveView(main, code); else sendView(main);
+    if (mode === 'links') UI.links(main);
+    else if (mode === 'get') UI.open(main, code);
+    else if (mode === 'receive') receiveView(main, code);
+    else sendView(main);
+    // Fetch what the next step needs now, so the QR code and connection are instant later.
+    if (mode === 'send') ['qrcode', 'peerjs'].forEach(l => S.lib(l).catch(() => { /* retried when needed */ }));
   };
 
   /* ================= SEND ================= */
@@ -48,14 +45,30 @@
     let files = S.handoff.transfer || [];
     const fromTool = !!S.handoff.transfer;
     S.handoff.transfer = null;
-    let sess = null;
-    const leave = () => { if (sess) { sess.cancel(); sess = null; } files = []; };
+    let sess = null, began = false;
+    let conf = null, method = T.supported() ? 'direct' : 'cloud', hours = 24, picking = false, left = false;
+    S.cloud.config().then(c => { conf = c; hours = c.limits.expiryHours[c.limits.expiryHours.length - 1]; if (picking && !left) pickStage(); });
+    const sum = () => files.reduce((n, f) => n + f.size, 0);
+    /* Why a cloud link can't be used for these files ('' = it can). */
+    const cloudIssue = () => !conf ? 'Checking…' : !conf.cloud ? 'Not available yet on this site' : files.length > conf.limits.maxFiles ? 'Up to ' + conf.limits.maxFiles + ' files' : sum() > conf.limits.maxTransferBytes ? 'These files are over the ' + S.bytes(conf.limits.maxTransferBytes) + ' limit' : '';
+    function toCloud() { picking = false; const fs = files.slice(); UI.send(main, fs, hours, back => { files = back; pickStage(); }); }
+    const leave = () => { left = true; if (sess) { sess.cancel(); sess = null; } files = []; };
     S.onLeave(leave);
     const guard = e => { if (sess && ['connected', 'sending', 'finishing', 'interrupted'].includes(sess.status)) { e.preventDefault(); e.returnValue = ''; } };
     addEventListener('beforeunload', guard); S.onLeave(() => removeEventListener('beforeunload', guard));
 
+    function methodPicker() {
+      const no = cloudIssue(), direct = T.supported();
+      if (no && method === 'cloud' && direct) method = 'direct';
+      const opt = (id, title, text, off) => '<label class="tx-opt' + (off ? ' off' : '') + '"><input type="radio" name="tx-method" value="' + id + '"' + (method === id ? ' checked' : '') + (off ? ' disabled' : '') + '><span class="lv-dot"></span><b>' + title + '</b><span>' + text + '</span>' + (off ? '<em>' + esc(off) + '</em>' : '') + '</label>';
+      return '<fieldset class="tx-method"><legend class="sr">How to send</legend>' +
+        opt('direct', 'Direct to a device', 'Fastest and never stored. The other device must be online now. Up to ' + S.config.transfer.maxTotalMB / 1024 + ' GB.', direct ? '' : 'This browser can’t connect directly') +
+        opt('cloud', 'Shareable link', 'Uploads to temporary storage, so they can download later. Up to ' + S.bytes((conf || { limits: { maxTransferBytes: 104857600 } }).limits.maxTransferBytes) + '.', no) + '</fieldset>' +
+        (method === 'cloud' && !no ? '<div class="tx-exp"><span class="lbl">Delete after</span><div class="seg">' + conf.limits.expiryHours.map(h => '<label><input type="radio" name="tx-hours" value="' + h + '"' + (h === hours ? ' checked' : '') + '><span>' + (h === 1 ? '1 hour' : h % 24 === 0 && h > 24 ? h / 24 + ' days' : h + ' hours') + '</span></label>').join('') + '</div></div>' : '');
+    }
     function pickStage() {
-      const total = files.reduce((n, f) => n + f.size, 0);
+      picking = true;
+      const total = sum();
       main.innerHTML =
         (fromTool && files.length ? '<div class="note qt-from">' + icon('check') + '<p>Your converted ' + (files.length === 1 ? 'file is' : 'files are') + ' ready to send.</p></div>' : '') +
         '<div class="dropzone qt-dz" tabindex="0" role="button" aria-label="Choose files to send"' + (files.length ? ' hidden' : '') + '><div class="dz-inner"><span class="dz-icon">' + icon('send') + '</span>' +
@@ -65,7 +78,12 @@
         (files.length ? '<div class="card"><div class="card-head"><div><h2 class="h-sm">Files to send</h2><p class="muted sm">' + files.length + (files.length === 1 ? ' file' : ' files') + ' · ' + S.bytes(total) + '</p></div>' +
           '<div class="row-gap"><button class="btn btn-ghost btn-sm" data-add>' + icon('plus') + 'Add more</button><button class="btn btn-ghost btn-sm" data-clear>' + icon('trash') + 'Clear</button></div></div>' +
           '<ul class="qt-files">' + files.map((f, i) => fileRow(f, '<button class="icon-btn sm" data-rm="' + i + '" aria-label="Remove ' + esc(f.name) + '">' + icon('x') + '</button>')).join('') + '</ul>' +
-          '<div class="qt-foot"><button class="btn btn-primary btn-lg" data-create>' + icon('transfer') + 'Transfer to another device</button></div></div>' : '');
+          methodPicker() +
+          '<div class="qt-foot"><button class="btn btn-primary btn-lg" data-create' + (method === 'cloud' && cloudIssue() ? ' disabled' : '') + '>' + (method === 'cloud' ? icon('upload') + 'Upload and create link' : icon('transfer') + 'Start transfer') + '</button></div></div>' : '');
+      main.onchange = e => {
+        if (e.target.name === 'tx-method') { method = e.target.value; pickStage(); const r = $('[name="tx-method"]:checked', main); if (r) r.focus({ preventScroll: true }); }
+        else if (e.target.name === 'tx-hours') hours = +e.target.value;
+      };
       const dzEl = $('.qt-dz', main);
       S.dropzone(dzEl, { accept: ['*'], multiple: true, onFiles: fs => { files = files.concat(fs.filter(f => f.size > 0)); if (fs.some(f => !f.size)) S.toast('Empty files were skipped', 'err'); pickStage(); } });
       main.onclick = e => {
@@ -73,12 +91,13 @@
         if (t.dataset.rm != null) { files.splice(+t.dataset.rm, 1); pickStage(); }
         else if (t.hasAttribute('data-add')) $('input[type=file]', dzEl).click();
         else if (t.hasAttribute('data-clear')) { files = []; pickStage(); }
-        else if (t.hasAttribute('data-create')) start(t);
+        else if (t.hasAttribute('data-create')) { if (method === 'cloud') toCloud(); else start(t); }
       };
     }
 
     async function start(btn) {
-      btn.disabled = true; btn.innerHTML = '<span class="spinner sm"></span>Creating secure transfer…';
+      picking = false; began = false;
+      btn.disabled = true; btn.innerHTML = '<span class="spinner sm"></span>Creating transfer…';
       const ui = {};
       sess = T.createSender(files, {
         state: (st, d) => onState(st, d),
@@ -89,6 +108,9 @@
       try { await sess.start(); }
       catch (e) { sess = null; pickStage(); showErr(T.explain(e)); }
       function onState(st, d) {
+        if (st === 'sending' && !began) { began = true; S.track({ type: 'direct', event: 'started' }); }
+        else if (st === 'done') S.track({ type: 'direct', event: 'completed', files: d.count, bytes: d.total });
+        else if (began && (st === 'error' || st === 'expired')) S.track({ type: 'direct', event: 'failed' });
         if (st === 'waiting') waitingStage(d);
         else if (st === 'connected') statusLine('Device connected. Waiting for the other device to accept…', true);
         else if (st === 'sending') sendingStage();
@@ -108,25 +130,22 @@
     async function waitingStage(d) {
       main.innerHTML =
         '<div class="card qt-share"><div class="qt-qr" aria-label="QR code for the transfer link"><div class="spinner"></div></div>' +
-        '<div class="qt-share-info"><p class="eyebrow">' + icon('transfer') + 'Ready to transfer</p>' +
+        '<div class="qt-share-info">' + UI.badge('direct') +
         '<h2 class="h-md">Open this on your other device</h2>' +
-        '<p class="muted">Scan the QR code with the other device’s camera, open the link, or go to MFV → Quick Transfer → Receive files and type the code.</p>' +
+        '<p class="muted">Scan the QR code with the other device’s camera, open the link, or go to MFV Transfer → Receive and type the code. Keep this page open.</p>' +
         '<label class="lbl" for="qt-code">Transfer code</label><div class="qt-copyrow"><output id="qt-code" class="qt-code">' + T.formatCode(d.code) + '</output><button class="btn btn-ghost btn-sm" data-copy-code>' + icon('copy') + 'Copy code</button></div>' +
         '<label class="lbl" for="qt-link">Transfer link</label><div class="qt-copyrow"><input id="qt-link" class="input" readonly value="' + esc(d.link) + '"><button class="btn btn-ghost btn-sm" data-copy-link>' + icon('copy') + 'Copy link</button></div>' +
         '<p class="qt-status" role="status"><span class="spinner sm"></span><span class="qt-st-text">Waiting for the other device…</span></p>' +
         '<p class="muted sm">' + icon('clock') + ' Code expires in <b data-left>' + S.config.transfer.sessionMinutes + ':00</b>. Only share it with people you trust: anyone with the code can receive these files.</p>' +
-        '</div></div>' + progressCard() + '<div class="qt-foot-row"><button class="btn btn-ghost" data-cancel>' + icon('x') + 'Cancel transfer</button></div>';
+        '</div></div>' + progressCard() + '<div class="qt-foot-row row-gap">' + (cloudIssue() ? '' : '<button class="btn btn-ghost" data-tocloud>' + icon('upload') + 'Won’t connect? Send as a link instead</button>') + '<button class="btn btn-ghost" data-cancel>' + icon('x') + 'Cancel transfer</button></div>';
       main.onclick = e => {
         if (e.target.closest('[data-copy-code]')) copy(T.formatCode(d.code), 'Transfer code');
         else if (e.target.closest('[data-copy-link]')) copy(d.link, 'Transfer link');
+        else if (e.target.closest('[data-tocloud]')) { if (sess) sess.cancel(); sess = null; toCloud(); }
         else if (e.target.closest('[data-cancel]')) { const mid = sess && sess.status === 'sending'; if (sess) sess.cancel(); sess = null; endStage('Transfer cancelled', mid ? 'The transfer was stopped before it finished, and the code no longer works.' : 'The code no longer works. Your files were not sent.'); }
       };
       $('#qt-link', main).addEventListener('focus', e => e.target.select());
-      try {
-        const qrcode = await S.lib('qrcode');
-        const qr = qrcode(0, 'M'); qr.addData(d.link); qr.make();
-        const box = $('.qt-qr', main); if (box) box.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true, alt: 'QR code for the transfer link' });
-      } catch (e) { const box = $('.qt-qr', main); if (box) box.innerHTML = '<p class="muted sm">QR code unavailable. Use the code or link instead.</p>'; }
+      UI.drawQR($('.qt-qr', main), d.link);
     }
     function progressCard() {
       return '<div class="card qt-prog" hidden><div class="prog-top"><span class="spinner lg"></span><div><p class="prog-label">Sending…</p><p class="muted sm qt-prog-sub"></p></div><span class="prog-pct">0%</span></div>' +
@@ -138,14 +157,15 @@
       p.innerHTML = (busy ? '<span class="spinner sm"></span>' : icon(kind === 'warn' ? 'alert' : 'info')) + '<span class="qt-st-text">' + esc(text) + '</span>';
     }
     function sendingStage() {
-      statusLine('Connected. Sending files directly to the other device…', true);
+      statusLine('1 device connected. Sending files directly…', true);
+      const alt = $('[data-tocloud]', main); if (alt) alt.hidden = true;
       const pc = $('.qt-prog', main); if (pc) { pc.hidden = false; pc.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
     }
     function progress(p) {
       const pc = $('.qt-prog', main); if (!pc) return;
       const pct = p.total ? Math.floor(p.done / p.total * 100) : 100;
       $('.prog-label', pc).textContent = 'Sending ' + p.file.name;
-      $('.qt-prog-sub', pc).textContent = S.bytes(p.done) + ' of ' + S.bytes(p.total) + (p.rate ? ' · ' + rate(p.rate) : '');
+      $('.qt-prog-sub', pc).textContent = S.bytes(p.done) + ' of ' + S.bytes(p.total) + rateEta(p);
       $('.prog-pct', pc).textContent = pct + '%';
       $('.bar span', pc).style.width = pct + '%';
     }
@@ -168,8 +188,8 @@
 
   /* ================= RECEIVE ================= */
   function receiveView(main, initial) {
-    let rx = null, results = [], scanner = null;
-    const leave = () => { stopScan(); if (rx) rx.release(); rx = null; results = []; };
+    let rx = null, results = [], scanner = null, gone = false;
+    const leave = () => { gone = true; stopScan(); if (rx) rx.release(); rx = null; results = []; };
     S.onLeave(leave);
     const guard = e => { if (rx && rx.accepted && !rx.ended) { e.preventDefault(); e.returnValue = ''; } };
     addEventListener('beforeunload', guard); S.onLeave(() => removeEventListener('beforeunload', guard));
@@ -185,14 +205,29 @@
         '<button class="btn btn-ghost btn-block" data-scan>' + icon('camera') + 'Scan QR code</button>' +
         '<div class="qt-scan" hidden><video playsinline muted></video><span class="qt-scan-frame" aria-hidden="true"></span><p class="muted sm">Point your camera at the QR code on the sending device.</p><button class="btn btn-ghost btn-sm" data-stopscan>Stop camera</button></div>' +
         '<p class="muted sm qt-tip">' + icon('info') + ' Tip: on a phone, you can also scan the QR code with the normal camera app. It opens this page and connects automatically.</p></div>';
-      $('.qt-form', main).addEventListener('submit', e => { e.preventDefault(); go($('#qt-in', main).value); });
+      $('.qt-form', main).addEventListener('submit', e => { e.preventDefault(); find($('#qt-in', main).value); });
       main.onclick = e => {
         if (e.target.closest('[data-scan]')) startScan();
         else if (e.target.closest('[data-stopscan]')) stopScan();
       };
     }
 
+    /* A typed code can belong to a cloud link or to a direct transfer: check cloud links first. */
+    async function find(raw) {
+      const id = S.cloud.parseLink(raw);
+      if (id) { stopScan(); location.hash = '#/get/' + id; return; }
+      const code = T.normalizeCode(raw);
+      if (!code || /#\/receive\//.test(raw)) { go(raw); return; }
+      const b = $('.qt-form button', main); b.disabled = true; b.innerHTML = '<span class="spinner sm"></span>Looking…';
+      const c = await S.cloud.config();
+      if (c.cloud) {
+        try { const m = await S.cloud.find(code); if (!gone) location.hash = '#/get/' + m.id; return; }
+        catch (e) { if (gone) return; if ([400, 409, 410, 429].includes(e.status)) { enterStage(raw, e.message); return; } }
+      }
+      if (!gone) go(raw);
+    }
     function go(raw) {
+      if (!T.supported()) { enterStage(raw, T.explain({ type: 'browser-incompatible' })); return; }
       stopScan();
       const code = T.normalizeCode(raw);
       if (!code) { enterStage(raw, 'That doesn’t look like a transfer code. Codes have 10 letters and numbers, like 7KQ2M-X9PTB.'); return; }
@@ -228,7 +263,7 @@
           const pc = $('.qt-prog', main); if (!pc) return;
           const pct = p.total ? Math.floor(p.done / p.total * 100) : 100;
           $('.prog-label', pc).textContent = 'Receiving ' + p.file.name;
-          $('.qt-prog-sub', pc).textContent = S.bytes(p.done) + ' of ' + S.bytes(p.total) + (p.rate ? ' · ' + rate(p.rate) : '');
+          $('.qt-prog-sub', pc).textContent = S.bytes(p.done) + ' of ' + S.bytes(p.total) + rateEta(p);
           $('.prog-pct', pc).textContent = pct + '%';
           $('.bar span', pc).style.width = pct + '%';
         },
@@ -237,7 +272,7 @@
     }
 
     function offerStage(m) {
-      main.innerHTML = '<div class="card"><div class="card-head"><div><h2 class="h-sm">Incoming files</h2><p class="muted sm">' + m.files.length + (m.files.length === 1 ? ' file' : ' files') + ' · ' + S.bytes(m.total) + '</p></div></div>' +
+      main.innerHTML = '<div class="card"><div class="card-head"><div><h2 class="h-sm">Incoming files</h2><p class="muted sm">' + m.files.length + (m.files.length === 1 ? ' file' : ' files') + ' · ' + S.bytes(m.total) + '</p></div>' + UI.badge('direct') + '</div>' +
         '<ul class="qt-files">' + m.files.map(f => fileRow(f)).join('') + '</ul>' +
         '<div class="qt-foot"><p class="muted sm">Only accept files you are expecting.</p><div class="row-gap"><button class="btn btn-ghost" data-decline>Decline</button><button class="btn btn-primary btn-lg" data-accept>' + icon('download') + 'Accept and receive</button></div></div></div>';
       main.onclick = e => {
@@ -335,6 +370,7 @@
             const r = jsQR(g.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: 'dontInvert' }); text = r && r.data;
           }
         } catch (e) { /* keep scanning */ }
+        if (text && S.cloud.parseLink(text)) { find(text); return; }
         if (text && T.normalizeCode(text)) { go(text); return; }
         if (scanner) scanner.timer = setTimeout(loop, 250);
       };

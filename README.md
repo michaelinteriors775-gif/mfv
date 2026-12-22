@@ -1,6 +1,11 @@
 # MIKO FILE CONVERTER (MFV)
 
-A free, frontend-only file conversion web app. Every conversion runs in the visitor's browser; no file is ever uploaded. There is no backend, database, accounts or payments.
+Two products in one web app, free and without accounts:
+
+- **MFV Convert**: 46 file tools that run entirely in the visitor's browser. Converting never uploads a file.
+- **MFV Transfer**: sends files to another device, either directly (WebRTC, nothing stored) or as a shareable link (temporary cloud storage, deleted on expiry).
+
+Cloud links and the owner dashboard need a small backend (Vercel Functions, Cloudflare R2, Upstash Redis). See [SETUP-TRANSFER.md](SETUP-TRANSFER.md). Without it, everything else still works.
 
 ## Run it locally
 
@@ -11,7 +16,7 @@ The app is plain HTML, CSS and JavaScript with no build step. Browsers block som
 
 ## Deploy
 
-Upload the folder as-is to any static host: Netlify, Vercel, GitHub Pages, Cloudflare Pages or S3. No server configuration is needed (routing uses `#/` hashes).
+Deploy to Vercel to get everything, including `api/`. On any other static host, conversion and direct transfers work and cloud links are switched off. Routing uses `#/` hashes.
 
 ## Structure
 
@@ -26,7 +31,13 @@ Upload the folder as-is to any static host: Netlify, Vercel, GitHub Pages, Cloud
 | `js/tools.js` | Registry of all 46 tools: accepted files, settings and run function |
 | `js/ui-tool.js` | Shared tool workspace: upload, file list, page editor, settings, progress, results, preview |
 | `js/pages.js` | Home, tool listings, compression centre, About, Help, Privacy, Terms, Formats, Contact |
-| `js/app.js` | Header, footer and router |
+| `js/app.js` | Header, product switch, footer and router |
+| `js/transfer.js`, `js/transfer-ui.js` | Direct transfer engine; Send and Receive pages |
+| `js/cloud.js`, `js/cloud-ui.js` | Cloud link engine; upload, share, download and My links screens |
+| `js/admin.js` | Owner dashboard at `#/admin` |
+| `api/transfers.mjs` | Create, complete, look up, download and revoke cloud links |
+| `api/config.mjs`, `api/stats.mjs`, `api/cleanup.mjs` | Public limits; anonymous counters and owner stats; daily cleanup |
+| `api/_lib/` | Shared server code: limits, Redis, R2 URL signing |
 
 To add a tool, add an entry in `js/tools.js`. The workspace UI is generated from its `options` list.
 
@@ -40,9 +51,17 @@ Processing libraries are loaded on demand from jsDelivr, with exact versions pin
 - **PDF to Word** rebuilds text, paragraphs and headings. Tables, columns and positioned graphics are simplified. Scanned pages need the optional OCR.
 - **Legacy .doc, .xls and .ppt files** are not supported.
 
-## Quick Transfer (device to device)
+## Cloud links
 
-Quick Transfer sends files directly between two browsers over **WebRTC** data channels
+- The server never handles file data. It signs short-lived URLs, and browsers upload to and download from a private R2 bucket.
+- File sizes are fixed when a link is created and checked in storage before the link goes live.
+- Links use 128-bit random ids. Removing one needs the owner token kept in the sender's browser.
+- Expired links stop working at once. Their files are deleted by a cleanup that runs with new uploads and daily, with an R2 lifecycle rule as backup.
+- Links are encrypted in transit (HTTPS) but are **not** end-to-end encrypted.
+
+## Direct transfer (device to device)
+
+Direct transfer sends files directly between two browsers over **WebRTC** data channels
 (`js/transfer.js` is the engine, `js/transfer-ui.js` the pages at `#/transfer` and `#/receive/CODE`).
 
 - **Signalling.** WebRTC can't connect two browsers by itself: they first have to swap

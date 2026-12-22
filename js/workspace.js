@@ -147,6 +147,7 @@
       await S.sleep(200);
       st.busy = false;
       if (!document.body.contains(host)) return;
+      S.track(fatal || !results.length ? { type: 'convert-failed' } : { type: 'convert', tool: d.tool.id, files: st.files.length });
       if (fatal || !results.length) {
         $$('button', host).forEach(b => { b.disabled = false; });
         refresh();

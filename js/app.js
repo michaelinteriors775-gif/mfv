@@ -3,36 +3,40 @@
   'use strict';
   const { $, $$, esc, icon } = S;
 
-  const NAV = [
-    ['#/', 'Home'], ['#/tools', 'All tools'], ['#/tools/image', 'Images'], ['#/tools/pdf', 'PDF'],
-    ['#/tools/doc', 'Documents'], ['#/tools/compress', 'Compress'], ['#/transfer', 'Transfer'], ['#/about', 'About'], ['#/help', 'Help']
-  ];
+  /* Two products share one shell: each has its own links and main action. */
+  const NAVS = {
+    convert: { cta: ['#/', 'Convert a file'], links: [['#/tools', 'All tools'], ['#/tools/image', 'Images'], ['#/tools/pdf', 'PDF'], ['#/tools/doc', 'Documents'], ['#/tools/compress', 'Compress']] },
+    transfer: { cta: ['#/transfer', 'Send files'], links: [['#/transfer', 'Send'], ['#/transfer/receive', 'Receive'], ['#/transfer/links', 'My links']] }
+  };
+  const PRODUCTS = [['convert', '#/', 'Convert'], ['transfer', '#/transfer', 'Transfer']];
+  const navLinks = l => l.map(([h, t]) => '<a href="' + h + '" data-nav="' + h + '">' + t + '</a>').join('');
 
   let leaveFns = [];
   S.onLeave = fn => leaveFns.push(fn);
 
   function header() {
     return '<a class="skip" href="#main">Skip to content</a><header class="site-head"><div class="wrap head-row">' +
-      '<a class="logo" href="#/" aria-label="MFV home"><span class="logo-mark">' + icon('logo') + '</span><span class="logo-txt"><b>MFV</b><span>Miko File Converter</span></span></a>' +
-      '<nav class="nav" aria-label="Main">' + NAV.map(([h, l]) => '<a href="' + h + '" data-nav="' + h + '">' + l + '</a>').join('') + '</nav>' +
-      '<a class="btn btn-primary btn-sm head-cta" href="#/" data-getstarted>Convert a file<span class="arr">' + icon('arrow') + '</span></a>' +
+      '<a class="logo" href="#/" aria-label="MFV home"><span class="logo-mark">' + icon('logo') + '</span><span class="logo-txt"><b>MFV</b></span></a>' +
+      '<nav class="products" aria-label="Products">' + PRODUCTS.map(([id, h, t]) => '<a href="' + h + '" data-product="' + id + '"><span>MFV </span>' + t + '</a>').join('') + '</nav>' +
+      '<nav class="nav" aria-label="Main"></nav>' +
+      '<a class="btn btn-primary btn-sm head-cta" href="#/"></a>' +
       '<button class="icon-btn menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="drawer">' + icon('menu') + '</button>' +
-      '</div><div class="drawer" id="drawer" hidden><nav aria-label="Mobile">' + NAV.map(([h, l]) => '<a href="' + h + '" data-nav="' + h + '">' + l + '</a>').join('') +
-      '<a class="btn btn-primary btn-block btn-lg" href="#/" data-getstarted>Convert a file</a></nav></div></header>';
+      '</div><div class="drawer" id="drawer" hidden><nav aria-label="Mobile"><p class="dr-h">MFV Convert</p>' + navLinks([['#/', 'Converter']].concat(NAVS.convert.links)) +
+      '<p class="dr-h">MFV Transfer</p>' + navLinks(NAVS.transfer.links) + '<p class="dr-h">More</p>' + navLinks([['#/help', 'Help'], ['#/about', 'About']]) + '</nav></div></header>';
   }
   function footer() {
     const col = (t, links) => '<div><h3>' + t + '</h3><ul>' + links.map(([h, l]) => '<li><a href="' + h + '">' + l + '</a></li>').join('') + '</ul></div>';
     return '<footer class="site-foot"><div class="wrap foot-grid">' +
       '<div class="foot-brand"><a class="logo" href="#/"><span class="logo-mark">' + icon('logo') + '</span><span class="logo-txt"><b>MFV</b><span>Miko File Converter</span></span></a>' +
-      '<p class="muted">Free file conversion that runs entirely in your browser. No uploads, no accounts, no limits.</p>' +
-      '<p class="pill-ok">' + icon('shield') + 'Your files are never uploaded</p></div>' +
-      col('Tools', [['#/tools', 'All Tools'], ['#/tools/image', 'Image Tools'], ['#/tools/pdf', 'PDF Tools'], ['#/tools/doc', 'Document Tools'], ['#/tools/compress', 'Compression Centre'], ['#/transfer', 'Quick Transfer']]) +
-      col('Popular', [['#/tool/pdf-to-jpg', 'PDF to JPG'], ['#/tool/jpg-to-pdf', 'JPG to PDF'], ['#/tool/merge-pdf', 'Merge PDF'], ['#/tool/compress-pdf', 'Compress PDF'], ['#/tool/heic-to-jpg', 'HEIC to JPG']]) +
+      '<p class="muted">Convert files in your browser and send them to any device. Free, with no account.</p>' +
+      '<p class="pill-ok">' + icon('shield') + 'Converting never uploads your files</p></div>' +
+      col('MFV Convert', [['#/tools', 'All Tools'], ['#/tools/image', 'Image Tools'], ['#/tools/pdf', 'PDF Tools'], ['#/tools/doc', 'Document Tools'], ['#/tools/compress', 'Compression Centre'], ['#/tool/pdf-to-jpg', 'PDF to JPG'], ['#/tool/merge-pdf', 'Merge PDF']]) +
+      col('MFV Transfer', [['#/transfer', 'Send files'], ['#/transfer/receive', 'Receive files'], ['#/transfer/links', 'My links']]) +
       col('Company', [['#/formats', 'Supported Formats'], ['#/about', 'About'], ['#/help', 'Help'], ['#/privacy', 'Privacy Policy'], ['#/terms', 'Terms of Use'], ['#/contact', 'Contact']]) +
       '</div><div class="wrap" aria-hidden="true"><p class="foot-mark">MFV<span>.</span></p></div><div class="wrap foot-base"><span>© ' + new Date().getFullYear() + ' Miko File Converter. Free to use.</span><span>Made for the open web · Works in Chrome, Edge, Firefox and Safari</span></div></footer>';
   }
 
-  const TITLES = { tools: 'All tools', about: 'About', help: 'Help', privacy: 'Privacy policy', terms: 'Terms of use', formats: 'Supported formats', contact: 'Contact' };
+  const TITLES = { tools: 'All tools', about: 'About', help: 'Help', privacy: 'Privacy policy', terms: 'Terms of use', formats: 'Supported formats', contact: 'Contact', admin: 'Owner dashboard' };
 
   function route() {
     leaveFns.forEach(fn => { try { fn(); } catch (e) { /* ignore */ } }); leaveFns = [];
@@ -45,7 +49,8 @@
     main.classList.remove('enter'); void main.offsetWidth; main.classList.add('enter');
     if (!a) S.pages.home(main);
     else if (a === 'tools') { S.pages.tools(main, b); const c = S.categories.find(x => x.id === b); title = c ? (b === 'compress' ? 'Compression centre' : c.name) : 'All tools'; }
-    else if (a === 'transfer') { S.pages.transfer(main, b === 'receive' ? 'receive' : 'send'); title = b === 'receive' ? 'Receive files' : 'Quick Transfer'; }
+    else if (a === 'transfer') { S.pages.transfer(main, b === 'receive' || b === 'links' ? b : 'send'); title = b === 'receive' ? 'Receive files' : b === 'links' ? 'My links' : 'Send files · Transfer'; }
+    else if (a === 'get') { S.pages.transfer(main, 'get', b); title = 'Files for you'; }
     else if (a === 'receive') { S.pages.transfer(main, 'receive', b); title = 'Receive files'; }
     else if (a === 'tool') {
       const t = S.toolById(b);
@@ -56,9 +61,14 @@
     document.title = title + ' · MFV';
     // active nav state
     const cur = '#/' + hash;
+    const product = ['transfer', 'receive', 'get'].includes(a) ? 'transfer' : 'convert', set = NAVS[product];
+    document.body.dataset.product = product;
+    $('.site-head .nav').innerHTML = navLinks(set.links) + navLinks([['#/help', 'Help']]);
+    const cta = $('.head-cta'); cta.href = set.cta[0]; cta.innerHTML = set.cta[1] + '<span class="arr">' + icon('arrow') + '</span>'; cta.toggleAttribute('data-getstarted', product === 'convert');
+    $$('[data-product]', $('.site-head')).forEach(l => { const on = l.dataset.product === product; l.classList.toggle('on', on); if (on) l.setAttribute('aria-current', 'true'); else l.removeAttribute('aria-current'); });
     $$('[data-nav]').forEach(l => {
       const h = l.dataset.nav;
-      const on = h === '#/' ? !a : (h === '#/tools' ? cur === '#/tools' : cur.startsWith(h)) ||
+      const on = h === '#/' ? !a : (h === '#/tools' || h === '#/transfer' ? cur === h : cur.startsWith(h) || (h === '#/transfer/receive' && a === 'receive')) ||
         (a === 'tool' && S.toolById(b) && h === '#/tools/' + S.toolById(b).cat);
       l.classList.toggle('on', !!on); if (on) l.setAttribute('aria-current', 'page'); else l.removeAttribute('aria-current');
     });

@@ -88,7 +88,7 @@
 
     s.start = async function () {
       if (!T.supported()) throw err('browser-incompatible');
-      if (total > cfg.maxTotalMB * 1048576) throw new Error('These files total ' + S.bytes(total) + '. Quick Transfer supports up to ' + cfg.maxTotalMB / 1024 + ' GB at a time, because files are held in the receiving browser’s memory.');
+      if (total > cfg.maxTotalMB * 1048576) throw new Error('These files total ' + S.bytes(total) + '. Direct transfers support up to ' + cfg.maxTotalMB / 1024 + ' GB at a time, because files are held in the receiving browser’s memory.');
       let lastErr;
       for (let attempt = 0; attempt < 3; attempt++) {
         const code = T.newCode();

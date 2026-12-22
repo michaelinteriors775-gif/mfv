@@ -22,11 +22,16 @@
     root.innerHTML =
       '<section class="hero"><div class="wrap">' +
       '<div class="hero-top"><h1 class="display"><span class="ln"><span>Any file.</span></span><span class="ln"><span>Any format.</span></span><span class="ln"><span><em>Never uploaded.</em></span></span></h1>' +
-      '<div class="hero-side"><p class="lead">MFV converts, compresses and edits images, PDFs and documents inside your browser. No account, no queue, no server ever sees your files.</p>' +
+      '<div class="hero-side"><p class="lead">MFV Convert changes, compresses and edits images, PDFs and documents inside your browser. Then MFV Transfer gets them to any device.</p>' +
       '<dl class="spec"><div><dt>Tools</dt><dd>' + S.tools.length + '</dd></div><div><dt>Formats</dt><dd>' + FORMATS.length + '</dd></div><div><dt>Uploaded</dt><dd class="acc">0 B</dd></div><div><dt>Price</dt><dd>Free</dd></div></dl></div></div>' +
       '<div class="ws" id="start"></div>' +
       '<p class="fmt-line"><span>Reads</span>' + FORMATS.map(f => '<b>' + f + '</b>').join('') + '</p>' +
       '</div></section>' +
+
+      '<section class="sec tx-sec"><div class="wrap qt-home"><div><p class="tx-mark">' + icon('transfer') + 'MFV Transfer</p><h2 class="h-lg">Files on this screen. Now on that one.</h2>' +
+      '<p class="lead">Pick files and show a QR code. Send them straight to a device next to you, or create a link that deletes itself. No account, no app.</p>' +
+      '<div class="row-gap"><a class="btn btn-primary btn-lg" href="#/transfer">' + icon('send') + 'Send files</a><a class="btn btn-ghost btn-lg" href="#/transfer/receive">' + icon('receive') + 'Receive files</a></div></div>' +
+      '<dl class="tx-cmp"><div><dt>Direct</dt><dd>Device to device over an encrypted connection. Never stored. Up to ' + S.config.transfer.maxTotalMB / 1024 + ' GB.</dd></div><div><dt>Shareable link</dt><dd>Send it by WhatsApp or email. Files sit in temporary storage and are deleted when the link expires.</dd></div><div><dt>Transfer code</dt><dd>Ten characters to type on any device, for when there is no camera to scan with.</dd></div></dl></div></section>' +
 
       '<section class="sec"><div class="wrap">' + secHead('01', 'The toolkit.', S.tools.length + ' tools in five groups. Each one works the same way: add files, adjust if you like, download.', '<a class="link" href="#/tools">Browse all tools' + icon('arrow') + '</a>') +
       '<div class="index">' + cats.map((c, i) => {
@@ -44,25 +49,19 @@
       '<div class="pipe" aria-hidden="true"><span class="node">report.pdf</span><span class="wire"></span><span class="node eng">Browser engine<small>pdf.js · pdf-lib · canvas · tesseract</small></span><span class="wire"></span><span class="node">report.docx</span></div>' +
       '</div></section>' +
 
-      '<section class="sec dark"><div class="wrap pv-grid"><div><span class="eyebrow">03 / Privacy</span><h2 class="h-lg">0 bytes of your files<br><em>leave this device.</em></h2>' +
-      '<p class="lead">Your browser downloads the conversion engines as code. Your files are read, converted and saved inside the tab, then forgotten when you close it. No accounts, no storage, no tracking.</p>' +
+      '<section class="sec dark"><div class="wrap pv-grid"><div><span class="eyebrow">03 / Privacy</span><h2 class="h-lg">Converting uploads<br><em>0 bytes of your files.</em></h2>' +
+      '<p class="lead">Your browser downloads the conversion engines as code. Your files are read, converted and saved inside the tab, then forgotten when you close it. Files only leave your device when you choose to send them with MFV Transfer.</p>' +
       '<p style="margin-top:28px"><a class="link" href="#/privacy">Read the privacy policy' + icon('arrow') + '</a></p></div>' +
       '<div class="netlog" aria-label="Example of network activity during a conversion"><header><span>Network log · PDF to Word</span><span>Illustration</span></header><ol>' +
       '<li><span class="v">GET</span><span class="u">cdn.jsdelivr.net/npm/pdfjs-dist</span><span class="s">code</span></li>' +
       '<li><span class="v">GET</span><span class="u">cdn.jsdelivr.net/npm/jszip</span><span class="s">code</span></li>' +
       '<li class="no"><span class="v">POST</span><span class="u">contract-final.pdf → any server</span><span class="s">never</span></li>' +
       '<li><span class="v">LOCAL</span><span class="u">contract-final.docx → Downloads</span><span class="s">saved</span></li>' +
-      '</ol><footer>Engines are open-source code delivered by a public CDN. Your file content is never sent.</footer></div></div></section>' +
-
-      '<section class="sec"><div class="wrap qt-home"><div><span class="eyebrow">04 / Quick Transfer</span><h2 class="h-lg">Laptop to phone. No cloud in between.</h2>' +
-      '<p class="lead">Converted a file on your computer but need it on your phone? Scan a code and it travels directly between the two devices over an encrypted connection. Nothing is stored anywhere.</p>' +
-      '<div class="row-gap"><a class="btn btn-ink btn-lg" href="#/transfer">' + icon('send') + 'Send files</a><a class="btn btn-ghost btn-lg" href="#/transfer/receive">' + icon('receive') + 'Receive files</a></div></div>' +
-      '<div class="qt-dia" aria-hidden="true"><div class="qt-dev"><span class="lap">LAPTOP</span><span class="link-line"><span>WebRTC · encrypted</span></span><span class="ph">PHONE</span></div>' +
-      '<div class="qt-sample"><b>7KQ2M-X9PTB</b><span>One code · one receiver · expires in ' + S.config.transfer.sessionMinutes + ' min</span></div></div></div></section>' +
+      '</ol><footer>Engines are open-source code delivered by a public CDN. Converting never sends your file.</footer></div></div></section>' +
 
       '<section class="sec"><div class="wrap creator">' + S.portrait() +
-      '<div><span class="eyebrow">05 / The maker</span><h2 class="h-lg">Built by one person who was tired of uploading files to strangers.</h2>' +
-      '<p class="lead">MFV started with a simple idea: converting a file should be fast, free and private. So every tool runs on your own device, with no accounts, no limits and nothing stored.</p>' +
+      '<div><span class="eyebrow">04 / The maker</span><h2 class="h-lg">Built by one person who was tired of uploading files to strangers.</h2>' +
+      '<p class="lead">MFV started with a simple idea: converting a file should be fast, free and private. So every conversion runs on your own device, with no account.</p>' +
       '<a class="link" href="#/about">Read the story' + icon('arrow') + '</a></div></div></section>' +
 
       '<section class="cta-big"><div class="wrap"><h2 class="display">Drop a file.<br><em>Get it back.</em></h2><a class="btn btn-primary btn-lg" href="#/" data-start>' + icon('upload') + 'Start converting</a></div></section>';
@@ -131,19 +130,22 @@
   };
 
   S.pages.about = root => page(root, 'About MFV', 'Miko File Converter is a free toolkit for converting, compressing and editing files, built to run entirely in your web browser.',
-    '<div class="about-creator">' + S.portrait('sm') + '<p>Hi, I’m the creator of MFV. I built it because converting a file shouldn’t mean handing it to someone else’s server. Everything you do here stays on your device.</p></div>' +
-    '<div class="stat-row"><div><b>' + S.tools.length + '</b><span>tools</span></div><div><b>0</b><span>files uploaded</span></div><div><b>0</b><span>accounts needed</span></div><div><b>100%</b><span>free</span></div></div>' +
+    '<div class="about-creator">' + S.portrait('sm') + '<p>Hi, I’m the creator of MFV. I built it because converting a file shouldn’t mean handing it to someone else’s server. Conversions stay on your device.</p></div>' +
+    '<div class="stat-row"><div><b>' + S.tools.length + '</b><span>tools</span></div><div><b>0</b><span>uploads to convert</span></div><div><b>0</b><span>accounts needed</span></div><div><b>100%</b><span>free</span></div></div>' +
     '<h2>Why we built it</h2><p>Converting a file shouldn’t mean handing it to a stranger’s server, creating an account, or waiting in a queue behind a paywall. Modern browsers are powerful enough to do this work themselves, so MFV lets them.</p>' +
     '<h2>How it works</h2><p>When you open a tool, your browser loads the small pieces of open-source code it needs, such as a PDF engine or an image encoder. Your files are then read and processed in memory on your own device. The results are created on your device and downloaded straight from it.</p>' +
-    '<h2>What we believe</h2><ul><li><b>Honesty over hype.</b> When a conversion has limits, for example PDF to Word with complex layouts, we say so on the tool.</li><li><b>Privacy by architecture.</b> There is no server that could receive your files, so there is nothing to leak.</li><li><b>Free, without a catch.</b> No premium tier, no watermarks, no daily limits.</li></ul>' +
+    '<h2>What we believe</h2><ul><li><b>Honesty over hype.</b> When a conversion has limits, for example PDF to Word with complex layouts, we say so on the tool.</li><li><b>Privacy by architecture.</b> Converting happens on your device, so no server receives those files. When you share a cloud link, files are stored only until it expires.</li><li><b>Free, without a catch.</b> No premium tier, no watermarks, no daily limits.</li></ul>' +
     '<h2>Open-source credits</h2><p>MFV stands on excellent open-source projects: pdf-lib, PDF.js, JSZip, Mammoth, docx-preview, html2canvas, heic2any, UPNG.js, pako and Tesseract.js. Thank you to their authors and contributors.</p>');
 
   S.pages.help = function (root) {
     const faqs = [
-      ['Are my files uploaded anywhere?', 'No. Every tool runs inside your browser. Your files are read from your device, processed in memory and downloaded back to your device. You can even disconnect from the internet after a tool has loaded and it will keep working.'],
-      ['How does Quick Transfer work?', 'Quick Transfer sends files directly from one of your devices to another over an encrypted WebRTC connection. Open Quick Transfer (or press “Transfer to another device” after a conversion), then scan the QR code, open the link or type the code on the other device. Both pages must stay open until the transfer finishes. A small connection service helps the two devices find each other, but your files never pass through or get stored on it.'],
-      ['My transfer won’t connect.', 'Make sure the sending page is still open and the code has not expired (codes last ' + S.config.transfer.sessionMinutes + ' minutes). Some networks, such as office, school or hotel Wi-Fi and some mobile data plans, block direct device-to-device connections. Putting both devices on the same Wi-Fi network usually fixes it.'],
-      ['Is MFV really free?', 'Yes. There are no paid plans, limits, watermarks or sign-ups.'],
+      ['Are my files uploaded anywhere?', 'Not when you convert. Every conversion tool runs inside your browser: files are read from your device, processed in memory and downloaded back to it. Files are uploaded only if you choose “Shareable link” in MFV Transfer.'],
+      ['How does MFV Transfer work?', 'Pick your files and choose one of two methods. “Direct to a device” sends them straight to the other device over an encrypted WebRTC connection; both pages must stay open and nothing is stored. “Shareable link” uploads them to temporary cloud storage and gives you a link, a QR code and a code that work until they expire, even if you close the page.'],
+      ['Which method should I pick?', 'Use direct when the other device is online now, or when files are large. Use a link when the other person will download later, or when the devices won’t connect directly.'],
+      ['How do I delete a link early?', 'Open MFV Transfer → My links in the browser you created it with, and press Delete. The link stops working and the files are deleted straight away.'],
+      ['Is MFV Transfer end-to-end encrypted?', 'Direct transfers are encrypted between the two devices by WebRTC. Shareable links are encrypted while uploading and downloading (HTTPS), but they are not end-to-end encrypted: the storage provider holds the files until they expire. Don’t use links for highly sensitive files.'],
+      ['My transfer won’t connect.', 'Make sure the sending page is still open and the code has not expired (codes last ' + S.config.transfer.sessionMinutes + ' minutes). Some networks, such as office, school or hotel Wi-Fi and some mobile data plans, block direct connections. Put both devices on the same Wi-Fi, or press “Send as a link instead” on the sending device.'],
+      ['Is MFV really free?', 'Yes. There are no paid plans, watermarks or sign-ups. Cloud links have size and hourly limits so the service can stay free.'],
       ['What is the maximum file size?', 'Limits depend on your device’s memory. To keep things responsive MFV accepts images up to ' + S.config.maxFileMB.image + ' MB, PDFs up to ' + S.config.maxFileMB.pdf + ' MB and documents up to ' + S.config.maxFileMB.doc + ' MB each. Phones and older computers may struggle with very large files; if a conversion fails, try fewer files at once or a lower quality setting.'],
       ['Can I convert several files at once?', 'Yes. Most tools accept multiple files. Add them all, adjust the settings once, and download each result or everything together as a ZIP.'],
       ['Why is my compressed PDF not much smaller?', 'PDFs that contain mostly text, or that were already optimised, have little to remove. MFV shows the exact saving and keeps your original if compression would not help. For scanned documents, the Maximum level gives the biggest saving.'],
@@ -159,21 +161,23 @@
       '<h2>Troubleshooting</h2><ul><li><b>“Could not load a processing component.”</b> Tools download their engine the first time you use them. Check your connection and try again.</li><li><b>“Could not be read” or “may be damaged”.</b> The file may be corrupted or have the wrong extension. Try opening it in another app and re-saving it.</li><li><b>Browser becomes slow.</b> Process fewer or smaller files at once, or lower the resolution setting.</li><li><b>Download doesn’t start.</b> Allow downloads for this site in your browser’s settings; on iPhone, look for the file in the Files app under Downloads.</li></ul>');
   };
 
-  S.pages.privacy = root => page(root, 'Privacy policy', 'The short version: we never upload, see, store or share your files. They stay on your devices.',
-    '<p class="muted sm">Last updated: 19 December 2026</p>' +
-    '<h2>Your files</h2><p>All file processing on MFV happens locally in your web browser. Files you select are read into your device’s memory, converted there, and offered back to you as downloads. They are never transmitted to us or to any third party, and they are discarded when you close or leave the page.</p>' +
-    '<h2>Quick Transfer</h2><p>If you choose to use Quick Transfer, your files are sent directly from your device to the device that opens your transfer link or code, over an encrypted WebRTC connection. They are not uploaded to or stored on any server. To let the two devices find each other, both browsers briefly connect to a connection (signalling) service, currently the free public PeerJS server, and to public STUN servers run by Google and Cloudflare. These services see the random transfer code, your IP address and technical connection details, but never your file names or contents. If a direct connection is impossible and a relay (TURN) server is configured, the encrypted data passes through it without being readable or stored. Transfer codes expire after ' + S.config.transfer.sessionMinutes + ' minutes, work for one transfer at a time, and the connection is closed as soon as the transfer finishes. Received files stay only in the receiving browser’s memory until you download them or leave the page. Anyone who has your code can receive the files while it is active, so share it only with people you trust.</p>' +
+  S.pages.privacy = root => page(root, 'Privacy policy', 'The short version: converting never uploads your files. Transfers send them only where you choose, and cloud links are deleted when they expire.',
+    '<p class="muted sm">Last updated: 22 December 2026</p>' +
+    '<h2>MFV Convert</h2><p>All file conversion on MFV happens locally in your web browser. Files you select are read into your device’s memory, converted there, and offered back to you as downloads. They are never transmitted to us or to any third party, and they are discarded when you close or leave the page.</p>' +
+    '<h2>MFV Transfer: shareable links</h2><p>If you choose “Shareable link”, your files are uploaded over HTTPS to temporary storage run by Cloudflare (R2). The file names, sizes, transfer code and expiry time are kept in a database run by Upstash. The link stops working at the time you chose, and the files are deleted by a cleanup that runs with new uploads and at least once a day. You can delete them sooner from My links. Files are not end-to-end encrypted, so the storage provider technically holds readable copies until deletion. Anyone with the link or code can download the files while it is active. Your browser remembers the links you created, on your device only.</p>' +
+    '<h2>MFV Transfer: direct</h2><p>If you choose “Direct to a device”, your files are sent directly from your device to the device that opens your transfer link or code, over an encrypted WebRTC connection. They are not uploaded to or stored on any server. To let the two devices find each other, both browsers briefly connect to a connection (signalling) service, currently the free public PeerJS server, and to public STUN servers run by Google and Cloudflare. These services see the random transfer code, your IP address and technical connection details, but never your file names or contents. If a direct connection is impossible and a relay (TURN) server is configured, the encrypted data passes through it without being readable or stored. Transfer codes expire after ' + S.config.transfer.sessionMinutes + ' minutes, work for one transfer at a time, and the connection is closed as soon as the transfer finishes. Received files stay only in the receiving browser’s memory until you download them or leave the page. Anyone who has your code can receive the files while it is active, so share it only with people you trust.</p>' +
     '<h2>No accounts, no personal data</h2><p>MFV has no accounts, sign-up forms or payment features, so we do not collect names, email addresses or payment details.</p>' +
     '<h2>Code delivered by third parties</h2><p>To keep the site fast, the open-source processing engines are delivered by a public content delivery network (jsDelivr). When a tool loads, your browser requests that code, which means the CDN receives standard technical information such as your IP address and browser type, as it does for any website resource. It receives no file content. When you use text recognition (OCR) for the first time, the language model is downloaded the same way.</p>' +
+    '<h2>Limits and abuse prevention</h2><p>To stop misuse of cloud links and usage counters, the server turns your IP address into a scrambled value and counts requests against it. That value is deleted automatically, within about an hour, and your IP address itself is not saved by MFV. The site is hosted by Vercel, which keeps standard technical logs.</p>' +
     '<h2>Cookies and storage</h2><p>MFV does not set tracking cookies. Your browser may cache the processing engines to make later visits faster.</p>' +
-    '<h2>Analytics</h2><p>This version of MFV contains no analytics or advertising scripts. If that ever changes, this policy will be updated first.</p>' +
+    '<h2>Analytics</h2><p>MFV has no advertising or third-party analytics scripts. It keeps simple totals, such as how many times each tool was used and how much data was transferred. These totals contain no file names, no file contents and nothing that identifies you.</p>' +
     '<h2>Children</h2><p>MFV does not knowingly collect any information from anyone, including children.</p>' +
     '<h2>Changes</h2><p>We may update this policy. The date at the top shows when it last changed.</p>', 'Privacy policy');
 
   S.pages.terms = root => page(root, 'Terms of use', 'Simple terms for a simple, free service.',
     '<p class="muted sm">Last updated: 19 December 2026</p>' +
     '<h2>Using MFV</h2><p>MFV is free to use for personal and commercial purposes. You may use it to convert, compress and edit files that you own or have the right to process.</p>' +
-    '<h2>Your responsibility</h2><p>You are responsible for the files you process and for complying with copyright and other laws. Do not use MFV to remove protection from documents you are not authorised to open.</p>' +
+    '<h2>Your responsibility</h2><p>You are responsible for the files you process and for complying with copyright and other laws. Do not use MFV to remove protection from documents you are not authorised to open. Do not use MFV Transfer to share illegal content, malware, or files you have no right to share. Cloud links may be removed at any time, and are not a backup.</p>' +
     '<h2>No warranty</h2><p>MFV is provided “as is”. Conversions are performed by your browser and may not be perfect, particularly for complex documents. Always keep your original files and check results before relying on them. To the extent permitted by law, we are not liable for any loss arising from use of the service.</p>' +
     '<h2>Availability</h2><p>We may change, add or remove tools at any time. Because processing happens in your browser, tool behaviour can vary between browsers and devices.</p>' +
     '<h2>Open-source software</h2><p>MFV uses open-source libraries that are subject to their own licences, including MIT, Apache 2.0 and BSD licences.</p>');
@@ -202,7 +206,7 @@
     page(root, 'Contact', 'Questions, ideas or a conversion that didn’t work? We’d like to hear from you.',
       (email ? '<div class="contact-card card">' + icon('mail') + '<div><h2 class="h-sm">Email us</h2><p><a href="mailto:' + esc(email) + '">' + esc(email) + '</a></p><p class="muted sm">We read every message and reply as soon as we can.</p></div></div>'
         : '<div class="note">' + icon('info') + '<p>A contact address hasn’t been set up for this copy of MFV yet. The site owner can add one in <code>js/core.js</code> (<code>contactEmail</code>).</p></div>') +
-      '<h2>Before you write</h2><p>Many common questions are answered in the <a href="#/help">Help centre</a>. If a file fails to convert, please tell us the tool, your browser and device, and the error message. <b>Please don’t send us your files</b>: MFV is designed so that nobody but you ever has them.</p>');
+      '<h2>Before you write</h2><p>Many common questions are answered in the <a href="#/help">Help centre</a>. If a file fails to convert, please tell us the tool, your browser and device, and the error message. <b>Please don’t send us your files.</b></p>');
   };
 
   S.pages.notFound = root => page(root, 'Page not found', 'That page doesn’t exist. It may have moved.', '<p><a class="btn btn-primary" href="#/tools">Browse all tools</a></p>', 'Not found');

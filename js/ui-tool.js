@@ -456,6 +456,7 @@
       $$('input,select,button', $('.tool-side', root)).forEach(x => { x.disabled = false; });
       progCard.hidden = true;
       if (fatal || !results.length) {
+        S.track({ type: 'convert-failed' });
         st.stage = 'ready'; render();
         const msgs = fatal ? [fatal] : st.fails.map(f => f.msg);
         msgs.forEach(m => issue(m));
@@ -463,6 +464,7 @@
         issuesEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
         return;
       }
+      S.track({ type: 'convert', tool: tool.id, files: files.length });
       st.results = results; st.stage = 'done';
       showResults((performance.now() - t0) / 1000);
     }

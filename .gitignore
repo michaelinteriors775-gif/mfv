@@ -5,3 +5,6 @@ node_modules/
 .DS_Store
 Thumbs.db
 *.log
+
+# Promo video sources and renders (not part of the site)
+promo/
