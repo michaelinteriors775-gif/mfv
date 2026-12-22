@@ -21,7 +21,7 @@ jobs:
           version: latest
       - name: Start a real Supabase database and apply every migration
         id: start
-        run: supabase db start
+        run: bash .github/report.sh "Database start" supabase db start
       - name: Check functions for errors
         run: bash .github/report.sh "Function check" supabase db lint --schema public,private --level error --fail-on error
       - name: Run the access tests
