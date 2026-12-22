@@ -13,6 +13,7 @@ Every push that touches `supabase/` runs `.github/workflows/database.yml` on Git
 | `03_staff.sql` | What each staff role can and cannot do; the audit log |
 | `04_accounts.sql` | Two-step enforcement, sign-in hooks, security records |
 | `05_support.sql` | Support requests: ownership, size limits, daily limits |
+| `06_transfers.sql` | Cloud links: every limit, download counting, expiry, and stored files always being deleted |
 
 ## Create the staging project
 

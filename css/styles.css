@@ -973,6 +973,7 @@ body.modal-open { overflow: hidden; }
 .dl li > div { min-width: 0; }
 .dl li.new { box-shadow: inset 3px 0 0 var(--accent); }
 .dl-t { font-weight: 650; overflow-wrap: anywhere; }
+.dl-act { margin-top: 10px; }
 .dl-n { overflow-wrap: anywhere; color: var(--ink-2); }
 .ac-tag { flex: none; padding: 3px 9px; border: 1px solid var(--ink); border-radius: 2px; font-size: 13px; font-weight: 600; }
 .ac-sw { display: flex; gap: 14px; padding: 18px 24px; border-bottom: 1px solid var(--line); cursor: pointer; }

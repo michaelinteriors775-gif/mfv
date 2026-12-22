@@ -15,7 +15,7 @@
     return new Error(/fetch|network/i.test(e.message || '') && !e.code ? 'Could not reach the account service. Check your connection and try again.' : /^PGRST30/.test(e.code) ? 'Please sign in again.' : e.code === '42501' ? 'Your account can’t do that at the moment.' : 'Something went wrong. Please try again.');
   }
 
-  D.SECTIONS = [['history', 'Conversions', 'refresh'], ['notifications', 'Notifications', 'info'], ['activity', 'Activity', 'clock'], ['support', 'Support', 'mail'], ['profile', 'Profile', 'grip'], ['privacy', 'Privacy', 'shield'], ['security', 'Security', 'lock']];
+  D.SECTIONS = [['history', 'Conversions', 'refresh'], ['transfers', 'Transfers', 'transfer'], ['notifications', 'Notifications', 'info'], ['activity', 'Activity', 'clock'], ['support', 'Support', 'mail'], ['profile', 'Profile', 'grip'], ['privacy', 'Privacy', 'shield'], ['security', 'Security', 'lock']];
 
   /* ---------- settings and history ---------- */
   let settings = null;
@@ -34,6 +34,12 @@
       if (s.save_file_names) row.file_names = files.slice(0, 20).map(f => f.name.slice(0, 200));
       await db(c => c.from('conversion_history').insert(row));
     } catch (e) { console.warn('History was not saved:', e.message); }
+  };
+
+  /* A finished direct transfer. The database also checks the history setting. */
+  S.recordDirect = async function (count, bytes) {
+    if (!A.on || !A.user || A.needsCode) return;
+    try { await db(c => c.rpc('record_direct_transfer', { p_files: count, p_bytes: bytes })); } catch (e) { /* already logged */ }
   };
 
   /* ---------- unread badge, updated live ---------- */
@@ -94,13 +100,43 @@
     });
   };
 
+  const ENDED = { completed: 'Sent', expired: 'Expired', revoked: 'Deleted', cancelled: 'Cancelled', failed: 'Not finished' };
+  D.transfers = async function (m) {
+    m.innerHTML = '<div class="ac-head"><div><h2 class="h-md">Transfers</h2><p class="muted">Files you sent while signed in, from any device. Cloud files are deleted when a link ends. This list is kept for 90 days.</p></div></div><div class="ac-list-box"></div>';
+    const box = $('.ac-list-box', m), COLS = 'id,method,status,file_count,total_bytes,downloads,created_at,expires_at', live = r => r.method === 'link' && (r.status === 'ready' || r.status === 'uploading') && Date.parse(r.expires_at) > Date.now();
+    const sub = r => r.method === 'direct' ? 'Direct to a device · ' + when(r.created_at)
+      : (live(r) ? (r.status === 'uploading' ? 'Uploading' : (r.downloads ? 'Downloaded ' + plural(r.downloads, 'time') : 'Not downloaded yet') + ' · expires in ' + S.cloudUI.left(Date.parse(r.expires_at))) : r.downloads ? 'Downloaded ' + plural(r.downloads, 'time') : 'Never downloaded') + ' · ' + when(r.created_at);
+    const tag = r => live(r) ? (r.status === 'uploading' ? 'Uploading' : 'Active') : ENDED[r.status] || 'Expired'; // a link past its time is dead even before the clean-up marks it
+    await list(box, c => c.from('transfer_sessions').select(COLS + ',files:transfer_files(name)').eq('owner_id', uid()).order('created_at', { ascending: false }).order('id'), r => {
+      const n = (r.files || []).map(f => f.name);
+      return '<li data-id="' + esc(r.id) + '"' + (live(r) ? ' data-live' : '') + '><div><p class="dl-t">' + (n.length ? esc(n[0]) + (n.length > 1 ? ' + ' + (n.length - 1) + ' more' : '') : plural(r.file_count, 'file')) + '</p><p class="muted sm">' + S.bytes(r.total_bytes) + ' · <span data-sub>' + sub(r) + '</span></p>' +
+        (live(r) ? '<div class="row-gap dl-act">' + (r.status === 'ready' ? '<button class="btn btn-ghost btn-sm" data-copy>' + icon('copy') + 'Copy link</button>' : '') + '<button class="btn btn-ghost btn-sm" data-end>' + icon('trash') + 'Delete</button></div>' : '') + '</div><span class="ac-tag">' + tag(r) + '</span></li>';
+    }, empty('No transfers yet', 'Links and direct transfers you send while signed in will be listed here.', '<p><a class="btn btn-primary" href="#/transfer">Send files</a></p>'));
+    if (!m.isConnected) return;
+    box.addEventListener('click', e => {
+      const b = e.target.closest('button'), li = e.target.closest('li'); if (!b || !li) return;
+      if (b.hasAttribute('data-copy')) S.cloudUI.copy(S.cloud.link(li.dataset.id), 'Link');
+      else if (b.hasAttribute('data-end')) sure(b, 'Click again to delete', async () => { await S.cloud.revoke({ id: li.dataset.id }); S.toast('Files and link deleted', 'ok'); D.transfers(m); });
+    });
+    /* Keep live links up to date while the page is open. */
+    const timer = setInterval(async () => {
+      if (!box.isConnected) { clearInterval(timer); return; }
+      const ids = $$('li[data-live]', box).map(li => li.dataset.id); if (document.hidden || !ids.length || $('[data-sure]', box)) return;
+      try {
+        const rows = (await db(c => c.from('transfer_sessions').select(COLS).eq('owner_id', uid()).in('id', ids))).data;
+        if (rows.length < ids.length || rows.some(r => !live(r))) { if (box.isConnected) { clearInterval(timer); D.transfers(m); } return; }
+        rows.forEach(r => { const li = $$('li[data-live]', box).find(x => x.dataset.id === r.id); if (li) { $('[data-sub]', li).textContent = sub(r); $('.ac-tag', li).textContent = tag(r); if (r.status === 'ready' && !$('[data-copy]', li)) { clearInterval(timer); D.transfers(m); } } });
+      } catch (e) { /* tried again shortly */ }
+    }, S.config.statusEvery || 15000);
+  };
+
   D.notifications = async function (m) {
     m.innerHTML = '<div class="ac-head"><h2 class="h-md">Notifications</h2><button class="btn btn-ghost btn-sm" data-all' + (A.unread ? '' : ' hidden') + '>' + icon('check') + 'Mark all as read</button></div><div class="ac-list-box"></div>';
     const box = $('.ac-list-box', m), all = $('[data-all]', m);
     all.onclick = async () => { all.disabled = true; try { await db(c => c.from('notifications').update({ read_at: new Date().toISOString() }).eq('user_id', uid()).is('read_at', null)); unread(0); D.notifications(m); } catch (e) { all.disabled = false; S.toast(A.explain(e), 'err'); } };
     await list(box, c => c.from('notifications').select('id,title,body,link,read_at,created_at').eq('user_id', uid()).order('created_at', { ascending: false }).order('id', { ascending: false }), r =>
       '<li data-id="' + Number(r.id) + '"' + (r.read_at ? '' : ' class="new"') + '><div><p class="dl-t">' + (r.read_at ? '' : '<span class="sr">Unread: </span>') + esc(r.title) + '</p>' + (r.body ? '<p>' + esc(r.body) + '</p>' : '') + '<p class="muted sm">' + when(r.created_at) + (/^#\//.test(r.link || '') ? ' · <a href="' + esc(r.link) + '">Open</a>' : '') + '</p></div>' +
-      '<button class="icon-btn" data-del aria-label="Remove this notification">' + icon('x') + '</button></li>', empty('No notifications', 'Security alerts and replies from support appear here.'));
+      '<button class="icon-btn" data-del aria-label="Remove this notification">' + icon('x') + '</button></li>', empty('No notifications', 'Security alerts, first downloads of your links, and replies from support appear here.'));
     box.addEventListener('click', async e => {
       const b = e.target.closest('[data-del]'); if (!b) return; const li = b.closest('li'); b.disabled = true;
       try { await db(c => c.from('notifications').delete().eq('user_id', uid()).eq('id', li.dataset.id)); if (li.classList.contains('new')) unread(A.unread - 1); li.remove(); if (!$('.dl li', box)) D.notifications(m); } catch (err) { b.disabled = false; S.toast(A.explain(err), 'err'); }
@@ -148,7 +184,7 @@
     m.innerHTML = loading; const s = await D.settings(); if (!m.isConnected) return;
     const sw = (k, t, d) => '<label class="ac-sw"><input type="checkbox" name="' + k + '"' + (s[k] ? ' checked' : '') + '><span><b>' + t + '</b><span class="muted">' + d + '</span></span></label>';
     m.innerHTML = '<div class="ac-head"><div><h2 class="h-md">Privacy</h2><p class="muted">Changes are saved straight away.</p></div></div><div class="card ac-list">' +
-      sw('save_history', 'Keep a list of my conversions', 'The tool, number of files, sizes and time. Never the files.') + sw('save_file_names', 'Include file names in that list', 'Off unless you want it. Names can reveal what a file is about.') + '</div>' +
+      sw('save_history', 'Keep my history', 'Conversions and transfers: the tool, number of files, sizes and time. Never the files.') + sw('save_file_names', 'Include file names in my history', 'Off unless you want it. Names can reveal what a file is about.') + '</div>' +
       '<div class="card ac-list"><section class="ac-row"><div><h3 class="h-sm">Download my data</h3><p class="muted">Everything saved with your account, in one file.</p></div><button class="btn btn-ghost" data-export>' + icon('download') + 'Download</button></section>' +
       '<section class="ac-row"><div><h3 class="h-sm">Delete my account</h3><p class="muted">Removes your account and everything saved with it.</p></div><a class="btn btn-ghost" href="#/account/security">Go to Security</a></section></div>';
     const names = $('[name=save_file_names]', m); names.disabled = !s.save_history;

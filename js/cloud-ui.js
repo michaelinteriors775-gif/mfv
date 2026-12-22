@@ -170,11 +170,12 @@
   /* ---------- my links ---------- */
   UI.links = async function (main) {
     const list = C.shares();
-    if (!list.length) { main.innerHTML = '<div class="card qt-recv"><h2 class="h-md">No active links</h2><p class="muted">Cloud links you create in this browser appear here until they expire. You can copy them again or delete them early.</p><p><a class="btn btn-primary" href="#/transfer">' + icon('send') + 'Send files</a></p></div>'; return; }
+    const all = S.auth.user && !S.auth.needsCode ? '<p class="ac-main"><a class="link" href="#/account/transfers">See transfers from all your devices</a></p>' : '';
+    if (!list.length) { main.innerHTML = '<div class="card qt-recv"><h2 class="h-md">No active links</h2><p class="muted">Cloud links you create in this browser appear here until they expire. You can copy them again or delete them early.</p>' + all + '<p><a class="btn btn-primary" href="#/transfer">' + icon('send') + 'Send files</a></p></div>'; return; }
     main.innerHTML = '<div class="card"><div class="card-head"><h2 class="h-sm">Active links</h2>' + UI.badge('cloud') + '</div><ul class="qt-links">' + list.map(s =>
       '<li data-id="' + s.id + '"><div class="ql-main"><p class="qt-fn">' + esc(s.names[0]) + (s.names.length > 1 ? ' + ' + (s.names.length - 1) + ' more' : '') + '</p><p class="muted sm">' + S.bytes(s.total) + ' · code ' + fmt(s.code) + ' · expires in ' + UI.left(s.expires) + ' · <span data-dls>checking…</span></p></div>' +
       '<div class="row-gap"><button class="btn btn-ghost btn-sm" data-cl>' + icon('copy') + 'Copy link</button><button class="btn btn-ghost btn-sm" data-qr>' + icon('qr') + 'Show QR</button><button class="btn btn-ghost btn-sm" data-rv>' + icon('trash') + 'Delete</button></div></li>').join('') + '</ul></div>' +
-      '<p class="muted sm">This list is kept only in this browser.</p>';
+      '<p class="muted sm">This list is kept only in this browser.</p>' + all;
     main.onclick = async e => {
       const t = e.target.closest('button'), li = e.target.closest('[data-id]'); if (!t || !li) return;
       const s = list.find(x => x.id === li.dataset.id);

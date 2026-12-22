@@ -110,7 +110,7 @@
       catch (e) { sess = null; pickStage(); showErr(T.explain(e)); }
       function onState(st, d) {
         if (st === 'sending' && !began) { began = true; S.track({ type: 'direct', event: 'started' }); }
-        else if (st === 'done') S.track({ type: 'direct', event: 'completed', files: d.count, bytes: d.total });
+        else if (st === 'done') { S.track({ type: 'direct', event: 'completed', files: d.count, bytes: d.total }); S.recordDirect(d.count, d.total); }
         else if (began && (st === 'error' || st === 'expired')) S.track({ type: 'direct', event: 'failed' });
         if (st === 'waiting') waitingStage(d);
         else if (st === 'connected') statusLine('Device connected. Waiting for the other device to accept…', true);

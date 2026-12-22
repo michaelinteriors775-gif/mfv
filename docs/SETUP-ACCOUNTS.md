@@ -78,7 +78,7 @@ Put the project address and the **publishable** key (`sb_publishable_...`) in `j
 - Open a support request and reply to it.
 - Download your data, and check the file opens.
 
-Arrives later: the list of your transfers (Phase 4), replies from support staff and announcement emails (Phase 5).
+Arrives later: replies from support staff and announcement emails (Phase 5).
 
 ## Before real users register
 

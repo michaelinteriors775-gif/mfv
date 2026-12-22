@@ -5,7 +5,7 @@ Two products in one web app, free and without accounts:
 - **MFV Convert**: 46 file tools that run entirely in the visitor's browser. Converting never uploads a file.
 - **MFV Transfer**: sends files to another device, either directly (WebRTC, nothing stored) or as a shareable link (temporary cloud storage, deleted on expiry).
 
-Cloud links and the owner dashboard need a small backend (Vercel Functions, Cloudflare R2, Upstash Redis). See [SETUP-TRANSFER.md](SETUP-TRANSFER.md). Without it, everything else still works.
+Cloud links need Supabase and Cloudflare R2. See [SETUP-TRANSFER.md](SETUP-TRANSFER.md). Without it, everything else still works.
 
 ## Run it locally
 
@@ -16,7 +16,7 @@ The app is plain HTML, CSS and JavaScript with no build step. Browsers block som
 
 ## Deploy
 
-Deploy to Vercel to get everything, including `api/`. On any other static host, conversion and direct transfers work and cloud links are switched off. Routing uses `#/` hashes.
+The site is static files, so any static host works. Accounts and cloud links switch on when `js/config.js` has a Supabase project. Routing uses `#/` hashes.
 
 ## Structure
 
@@ -35,9 +35,10 @@ Deploy to Vercel to get everything, including `api/`. On any other static host, 
 | `js/transfer.js`, `js/transfer-ui.js` | Direct transfer engine; Send and Receive pages |
 | `js/cloud.js`, `js/cloud-ui.js` | Cloud link engine; upload, share, download and My links screens |
 | `js/admin.js` | Owner dashboard at `#/admin` |
-| `api/transfers.mjs` | Create, complete, look up, download and revoke cloud links |
-| `api/config.mjs`, `api/stats.mjs`, `api/cleanup.mjs` | Public limits; anonymous counters and owner stats; daily cleanup |
-| `api/_lib/` | Shared server code: limits, Redis, R2 URL signing |
+| `js/account*.js`, `js/dashboard.js`, `js/config.js` | Accounts, dashboard, and the public Supabase settings |
+| `supabase/migrations/`, `supabase/tests/` | Database, access rules and limits, with their tests |
+| `supabase/functions/` | Server code: `transfers`, `jobs` (cleanup), `track` (counters), `account`, `send-email` |
+| `api/` | The earlier transfer server. No longer used; to be removed once the new one passes its tests |
 
 To add a tool, add an entry in `js/tools.js`. The workspace UI is generated from its `options` list.
 

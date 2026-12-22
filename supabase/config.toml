@@ -15,3 +15,13 @@ verify_jwt = false
 
 [functions.account]
 verify_jwt = false
+
+# Guests can use these. transfers checks tokens and sessions itself, jobs checks a key held by the database.
+[functions.transfers]
+verify_jwt = false
+
+[functions.jobs]
+verify_jwt = false
+
+[functions.track]
+verify_jwt = false

@@ -1,6 +1,6 @@
 # MFV platform architecture
 
-Status: **approved, 22 December 2026.** Phase 1 is done ([SETUP-DATABASE.md](SETUP-DATABASE.md)). Phases 2 (accounts) and 3 (user dashboard) are written but not yet connected to a real project ([SETUP-ACCOUNTS.md](SETUP-ACCOUNTS.md)). Later phases are not built yet. The brief calls the product SFV; this document uses MFV, the name the live site has now.
+Status: **approved, 22 December 2026.** Phase 1 is done ([SETUP-DATABASE.md](SETUP-DATABASE.md)). Phases 2 (accounts), 3 (user dashboard) and 4 (transfers) are written but not yet connected to a real project ([SETUP-ACCOUNTS.md](SETUP-ACCOUNTS.md), [SETUP-TRANSFER.md](../SETUP-TRANSFER.md)). Later phases are not built yet. The brief calls the product SFV; this document uses MFV, the name the live site has now.
 
 ## 1. The existing project
 
@@ -65,7 +65,7 @@ The current `api/` code is removed only after its replacement passes the same te
 | `account` | Delete account, export data, sign out other devices |
 | `admin` | Staff actions that need the server key, such as deleting an account. Other staff actions are database functions that check permission and log in one step |
 | `send-email` | Called by Supabase Auth for verification and reset emails |
-| `jobs` | Scheduled: expire transfers, send queued email, remove old records |
+| `jobs` | Deletes stored files whose links have ended. Expiry and removing old records run inside the database. Queued email joins it in Phase 5 |
 | `track` | Anonymous conversion totals (as now) |
 
 ## 3. Database schema
@@ -89,6 +89,7 @@ All tables have RLS on and deny access by default. IDs are UUIDs and times are `
 | `conversion_history` | `user_id`, `tool`, `file_count`, `bytes_in`, `bytes_out`, `status`, `file_names` (only if switched on) | Owner reads, adds, deletes |
 | `transfer_sessions` | `id`, `owner_id` (empty for guests), `method`, `code_hash`, `owner_token_hash`, `status`, `total_bytes`, `downloads`, `expires_at` | Owner reads; server writes |
 | `transfer_files` | `transfer_id`, `name`, `size`, `mime`, `storage_key` | Owner reads, without `storage_key` |
+| `storage_deletions` | `storage_key`, `uploads_until`, `next_try`, `attempts` | Nobody directly. Any stored file that is no longer needed is queued here, including when an account is deleted |
 | `notifications` | `user_id`, `kind`, `title`, `body`, `link`, `read_at` | Owner reads and marks read; delivered live by Realtime |
 | `support_requests`, `support_messages` | `user_id` or email, `subject`, `status`, `priority`, `assigned_to`; messages with `author_id` and `internal` | Owner reads own, without internal notes |
 | `usage_daily` | `day`, `metric`, `tool`, `count` | Staff |
@@ -205,7 +206,6 @@ You enter every secret yourself, in the dashboards. None go in the code or in ch
 | `RESEND_API_KEY`, `SEND_EMAIL_HOOK_SECRET` | Edge Function secrets | **Yes** |
 | `EMAIL_FROM`, `SITE_URL`, `ADMIN_URL` | Edge Function secrets | No |
 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | Edge Function secrets | **Yes** |
-| `CRON_SECRET`, `IP_HASH_SALT` | Edge Function secrets | **Yes** |
 | Google client ID and secret, Turnstile secret | Supabase Auth settings | **Yes** |
 | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, project IDs | GitHub Actions secrets | **Yes** |
 

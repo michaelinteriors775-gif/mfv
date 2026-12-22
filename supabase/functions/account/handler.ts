@@ -1,25 +1,19 @@
 // Account actions that need the server key. The caller is always the signed-in user, acting on their own account.
-import { admin, type Env, type Fetch, json } from "../_shared/http.ts";
+import { admin, cors, type Env, type Fetch, json, needsTwoStep, session } from "../_shared/http.ts";
 import { send } from "../_shared/email.ts";
 
 const RECENT_SECONDS = 600; // deleting needs a sign-in within the last 10 minutes
 
 export async function handle(req: Request, env: Env, f: Fetch = fetch): Promise<Response> {
-  const origin = req.headers.get("origin") ?? "";
-  const allowed = [env("SITE_URL"), ...(env("ALLOWED_ORIGINS") ?? "").split(",")].filter(Boolean).includes(origin);
-  const cors: Record<string, string> = allowed ? { "access-control-allow-origin": origin, "access-control-allow-headers": "authorization, apikey, content-type, x-client-info", "access-control-allow-methods": "POST", vary: "origin" } : {};
-  const reply = (s: number, b: unknown) => json(s, b, cors);
-  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+  const { allowed, headers } = cors(req, env, "POST");
+  const reply = (s: number, b: unknown) => json(s, b, headers);
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers });
   if (req.method !== "POST") return reply(405, { error: "Not allowed" });
   if (!allowed) return reply(403, { error: "Not allowed from this address" });
 
-  const call = admin(env, f), token = (req.headers.get("authorization") ?? "").replace(/^Bearer /i, "");
-  if (token.split(".").length !== 3) return reply(401, { error: "Please sign in" });
-  // Supabase Auth checks the token's signature, expiry and session.
-  const who = await call("GET", "/auth/v1/user", undefined, { authorization: "Bearer " + token });
-  if (!who.ok) return reply(401, { error: "Please sign in again" });
-  const user = await who.json();
-  const claims = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+  const call = admin(env, f), who = await session(req, call);
+  if (!who) return reply(401, { error: "Please sign in again" });
+  const { user, claims } = who;
   const input = await req.json().catch(() => ({}));
 
   const limited = async (name: string, max: number) => {
@@ -45,7 +39,7 @@ export async function handle(req: Request, env: Env, f: Fetch = fetch): Promise<
     if (await limited("account-delete", 5)) return reply(429, { error: "Too many attempts. Try again in an hour." });
     const signedIn = Math.max(0, ...(claims.amr ?? []).map((a: { timestamp?: number }) => Number(a.timestamp) || 0));
     if (Date.now() / 1000 - signedIn > RECENT_SECONDS) return reply(403, { error: "For your security, sign in again first", code: "reauth" });
-    if ((user.factors ?? []).some((x: { status: string }) => x.status === "verified") && claims.aal !== "aal2") return reply(403, { error: "Finish two-step sign-in first", code: "reauth" });
+    if (needsTwoStep(who)) return reply(403, { error: "Finish two-step sign-in first", code: "reauth" });
     const staff = await call("GET", `/rest/v1/admin_members?user_id=eq.${user.id}&select=user_id`);
     if (!staff.ok) return reply(503, { error: "Could not check the account. Try again." });
     if ((await staff.json()).length) return reply(403, { error: "This is a staff account. Ask a Super Admin to remove your staff access first." });

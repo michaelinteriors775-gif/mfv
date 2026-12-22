@@ -48,6 +48,8 @@
     await A.refresh();
   };
   A.signOut = async scope => { try { await A.do(a => a.signOut({ scope: scope || 'local' })); } finally { if (scope !== 'others') { A.user = null; A.needsCode = false; A.paint(); } } };
+  /* The current session's token, renewed if needed. Null for guests and before the two-step code. */
+  A.token = async () => { if (!A.on || !A.user || A.needsCode) return null; const d = await A.do(a => a.getSession()); return d.session ? d.session.access_token : null; };
   /* Calls our own account function with the current session. */
   A.server = async function (body) {
     const d = await A.do(a => a.getSession()); if (!d.session) throw new Error('Please sign in again.');
