@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Runs a command and, if it fails, shows the end of its output on the run's summary page.
+# Download messages are left out, and GitHub shows at most 4,096 characters.
 set -o pipefail
 title="$1"; shift
 "$@" 2>&1 | tee /tmp/report.log
