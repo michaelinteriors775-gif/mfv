@@ -13,7 +13,7 @@ select plan(9);
 
 select is_empty($$ select tablename from pg_tables where schemaname = 'public' and not rowsecurity $$, 'every table has Row Level Security on');
 
-select results_eq($$ select distinct table_name::text from information_schema.column_privileges where grantee = 'anon' and table_schema = 'public' $$,
+select results_eq($$ select distinct (table_name::text collate "default") from information_schema.column_privileges where grantee = 'anon' and table_schema = 'public' $$,
   array['platform_settings'], 'guests can reach only public settings');
 
 select is_empty($$ select table_name, privilege_type from information_schema.table_privileges
@@ -21,7 +21,7 @@ select is_empty($$ select table_name, privilege_type from information_schema.tab
     and (privilege_type in ('INSERT', 'UPDATE', 'TRUNCATE', 'TRIGGER', 'REFERENCES')
       or (privilege_type = 'DELETE' and table_name not in ('conversion_history', 'notifications'))) $$, 'browsers have no whole-table write access');
 
-select set_eq($$ select table_name || '.' || column_name from information_schema.column_privileges
+select set_eq($$ select (table_name || '.' || column_name)::text collate "default" from information_schema.column_privileges
   where grantee = 'authenticated' and table_schema = 'public' and privilege_type = 'UPDATE' $$,
   array['profiles.display_name','profiles.avatar_path','user_preferences.theme','user_preferences.language','user_preferences.default_expiry_hours',
         'user_settings.save_history','user_settings.save_file_names','user_settings.email_security','user_settings.email_announcements','notifications.read_at'],
@@ -34,7 +34,7 @@ select is_empty($$ select p.proname from pg_proc p join pg_namespace n on n.oid 
   where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')
     and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e') $$, 'guests can call no functions');
 
-select set_eq($$ select p.proname::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+select set_eq($$ select p.proname::text collate "default" from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute')
     and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e') $$,
   array['admin_set_user_status','admin_set_staff_role','admin_remove_staff','admin_set_setting','my_staff_access'], 'signed-in users can call only these functions');
