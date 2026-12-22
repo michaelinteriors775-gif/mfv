@@ -1,0 +1,51 @@
+# Database setup (Phase 1)
+
+The database is defined by the files in `supabase/migrations/`. Never change tables by hand in the dashboard: add a new migration, so staging and production stay the same.
+
+## Automated tests
+
+Every push that touches `supabase/` runs `.github/workflows/database.yml` on GitHub. It starts a real Supabase database, applies every migration, and runs the 93 checks in `supabase/tests/`. No keys are needed.
+
+| File | Checks |
+| --- | --- |
+| `01_lockdown.sql` | Nothing is reachable unless it is on a reviewed list |
+| `02_users.sql` | Guests and users see only their own data; suspension; deletion |
+| `03_staff.sql` | What each staff role can and cannot do; the audit log |
+
+## Create the staging project
+
+Do these yourself. Keep keys and passwords out of the code and out of chat.
+
+1. Sign up at supabase.com and create a project named `mfv-staging`. Choose a region near your users, generate a strong database password and save it in a password manager.
+2. In Supabase, open your account's **Access Tokens** page and create a token.
+3. In GitHub, open the `mfv` repository, then **Settings > Environments**, and create an environment named `staging`. Add:
+
+| Type | Name | Value |
+| --- | --- | --- |
+| Secret | `SUPABASE_ACCESS_TOKEN` | The token from step 2 |
+| Secret | `SUPABASE_DB_PASSWORD` | The password from step 1 |
+| Variable | `SUPABASE_PROJECT_ID` | The project ID (the letters in the project's web address) |
+
+4. Push the code to a branch named `staging`. If the tests pass, GitHub applies the migrations to the staging project.
+
+## Create the first Super Admin (after accounts launch in Phase 2)
+
+Register and verify your own account on the site. Then run this once in the Supabase **SQL Editor**, with your own email:
+
+```sql
+select private.bootstrap_super_admin('you@example.com');
+```
+
+It works only while no Super Admin exists. Staff powers also need two-step verification, which you set up on the site first.
+
+## Rules to keep
+
+- Staff changes go through the `admin_` database functions. Each checks permission, requires a reason and writes the audit log in one step.
+- New tables start closed. Turn on Row Level Security, then add the grants and policies it needs, and update `01_lockdown.sql`.
+- `transfer_sessions` and `transfer_files` must be read by naming columns. `select *` is refused, because some columns are secret.
+
+## Security headers
+
+`vercel.json` sets a Content Security Policy that lists every script the site may load, and `js/core.js` holds a hash for each library. When you change a library version, update both, then test the tools that use it, including OCR and HEIC.
+
+One known weakness: the policy allows `'unsafe-eval'`, because the HEIC library needs it. Replace that library or isolate it before accounts launch, then remove the exception.

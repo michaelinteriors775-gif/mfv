@@ -1,0 +1,10 @@
+# Supabase project settings used by local runs and GitHub Actions. No secrets belong here.
+project_id = "mfv"
+
+[db]
+major_version = 17
+
+[api]
+enabled = true
+schemas = ["public"]
+max_rows = 200

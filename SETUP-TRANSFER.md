@@ -24,6 +24,8 @@ Enter all keys yourself, only in Vercel's settings. Never put them in the code, 
 4. In **Settings > Object Lifecycle Rules > Add rule**, delete objects with the prefix `t/` after **2 days**. This is the safety net if the site's own cleanup ever fails.
 5. In the R2 **Overview**, find **API Tokens > Manage** and create a token with **Object Read & Write**, limited to this bucket. Keep the page open: the keys are shown once.
 
+> **Skip this step for now.** The approved architecture replaces Upstash with the Supabase database in Phase 4. See `docs/ARCHITECTURE.md`.
+
 ## 2. Upstash Redis (remembers links, expiry and counters)
 
 In Vercel, open your project, then **Storage**, and add **Upstash for Redis** on the free plan. Connect it to the project. Vercel then adds `KV_REST_API_URL` and `KV_REST_API_TOKEN` for you.

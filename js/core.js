@@ -31,23 +31,23 @@ window.MFV = window.MFV || {};
     }
   };
 
-  /* ---------- Library loader (lazy, pinned versions) ---------- */
+  /* ---------- Library loader (lazy, pinned versions; changing a version means updating its sri hash and the CSP in vercel.json) ---------- */
   const CDN = 'https://cdn.jsdelivr.net/npm/';
   const LIBS = {
-    pdflib: { url: CDN + '@cantoo/pdf-lib@2.3.2/dist/pdf-lib.min.js', global: 'PDFLib' },
-    pdfjs: { url: CDN + 'pdfjs-dist@3.11.174/build/pdf.min.js', global: 'pdfjsLib',
+    pdflib: { url: CDN + '@cantoo/pdf-lib@2.3.2/dist/pdf-lib.min.js', sri: 'efrYiIOZVx/z6FwzQ4YHz9HQQSNM6M8//Qt5tToZqfqqS0qazRX/CMz9IcN83p4y', global: 'PDFLib' },
+    pdfjs: { url: CDN + 'pdfjs-dist@3.11.174/build/pdf.min.js', sri: '/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e', global: 'pdfjsLib',
       after: g => { g.GlobalWorkerOptions.workerSrc = CDN + 'pdfjs-dist@3.11.174/build/pdf.worker.min.js'; } },
-    jszip: { url: CDN + 'jszip@3.10.1/dist/jszip.min.js', global: 'JSZip' },
-    heic2any: { url: CDN + 'heic2any@0.0.4/dist/heic2any.min.js', global: 'heic2any' },
-    mammoth: { url: CDN + 'mammoth@1.8.0/mammoth.browser.min.js', global: 'mammoth' },
-    docxPreview: { url: CDN + 'docx-preview@0.3.3/dist/docx-preview.min.js', global: 'docx', needs: ['jszip'] },
-    html2canvas: { url: CDN + 'html2canvas@1.4.1/dist/html2canvas.min.js', global: 'html2canvas' },
-    pako: { url: CDN + 'pako@1.0.11/dist/pako.min.js', global: 'pako' },
-    upng: { url: CDN + 'upng-js@2.1.0/UPNG.js', global: 'UPNG', needs: ['pako'] },
-    tesseract: { url: CDN + 'tesseract.js@5.1.1/dist/tesseract.min.js', global: 'Tesseract' },
-    peerjs: { url: CDN + 'peerjs@1.5.4/dist/peerjs.min.js', global: 'Peer' },
-    qrcode: { url: CDN + 'qrcode-generator@1.4.4/qrcode.js', global: 'qrcode' },
-    jsqr: { url: CDN + 'jsqr@1.4.0/dist/jsQR.js', global: 'jsQR' }
+    jszip: { url: CDN + 'jszip@3.10.1/dist/jszip.min.js', sri: '+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG', global: 'JSZip' },
+    heic2any: { url: CDN + 'heic2any@0.0.4/dist/heic2any.min.js', sri: 'OTofQ0MEeiSgh62havBcemCIK0gqj809wX6UA0uPISNMRnR6NZyCdGzX3SbLrgwL', global: 'heic2any' },
+    mammoth: { url: CDN + 'mammoth@1.8.0/mammoth.browser.min.js', sri: '/cXAMbzovUIKbBERjPmR3SnPTh8siWr5lsvFYj1Uq4XP0yaJUZJmsh0YXyGv5P0y', global: 'mammoth' },
+    docxPreview: { url: CDN + 'docx-preview@0.3.3/dist/docx-preview.min.js', sri: 's/vTi3qXvt33gUqVDnRUSa35s/ktzUQGMKTIiGHXHx55PJ8MHQ3561te3qd7tT6P', global: 'docx', needs: ['jszip'] },
+    html2canvas: { url: CDN + 'html2canvas@1.4.1/dist/html2canvas.min.js', sri: 'ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H', global: 'html2canvas' },
+    pako: { url: CDN + 'pako@1.0.11/dist/pako.min.js', sri: '4NCF4sE5VX/W8Juvr+V9At6hCk146OuwgRSD6r857Tlar3RMK6IkyQ7W0xnNCZnG', global: 'pako' },
+    upng: { url: CDN + 'upng-js@2.1.0/UPNG.js', sri: '5zRBkJ6IHy9ezWHX/cBuwC0SnrK23Cfx6G6kIjwR5no9khaSv2md2ZHMXphI3UCB', global: 'UPNG', needs: ['pako'] },
+    tesseract: { url: CDN + 'tesseract.js@5.1.1/dist/tesseract.min.js', sri: 'GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F', global: 'Tesseract' },
+    peerjs: { url: CDN + 'peerjs@1.5.4/dist/peerjs.min.js', sri: 'nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR', global: 'Peer' },
+    qrcode: { url: CDN + 'qrcode-generator@1.4.4/qrcode.js', sri: '8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k', global: 'qrcode' },
+    jsqr: { url: CDN + 'jsqr@1.4.0/dist/jsQR.js', sri: 'b5Ya4Bq3qCyz39m2ISh+4DxjAIljdeFwK/BsXLuj9gugaNwAcj/ia15fxNZL9Nlx', global: 'jsQR' }
   };
   const loading = {};
   S.lib = function (name) {
@@ -59,7 +59,7 @@ window.MFV = window.MFV || {};
       if (!window[def.global]) {
         await new Promise((resolve, reject) => {
           const s = document.createElement('script');
-          s.src = def.url; s.async = true; s.crossOrigin = 'anonymous';
+          s.src = def.url; s.async = true; s.crossOrigin = 'anonymous'; s.integrity = 'sha384-' + def.sri; // refuse a file that is not exactly the one we tested
           s.onload = resolve;
           s.onerror = () => reject(new Error('Could not load a processing component. Check your internet connection and try again.'));
           document.head.appendChild(s);

@@ -1,0 +1,47 @@
+name: Database
+
+on:
+  push:
+    paths: ['supabase/**', '.github/workflows/database.yml']
+  pull_request:
+    paths: ['supabase/**', '.github/workflows/database.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Migrations and access tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Start a real Supabase database and apply every migration
+        run: supabase db start
+      - name: Check functions for errors
+        run: supabase db lint --level error --fail-on error
+      - name: Run the access tests
+        run: supabase test db
+
+  # Pushing the "staging" branch updates the staging project, only if the tests pass.
+  deploy-staging:
+    name: Update staging database
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/staging'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: staging
+    concurrency: staging-database
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - run: supabase link --project-ref "${{ vars.SUPABASE_PROJECT_ID }}"
+      - run: supabase db push
