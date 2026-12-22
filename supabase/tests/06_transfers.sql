@@ -19,7 +19,8 @@ grant execute on function pg_temp.fs(text), pg_temp.mk(text, uuid, text, text, i
 
 -- Creating
 set local role service_role;
-select ok(pg_temp.mk('a') between now() + interval '23 hours' and now() + interval '25 hours', 'a guest link is created and expires when asked');
+select pg_temp.mk('a');
+select ok((select expires_at between now() + interval '23 hours' and now() + interval '25 hours' from transfer_sessions where id = repeat('a', 22)), 'a guest link is created and expires when asked');
 select is((select status || '/' || file_count || '/' || total_bytes from transfer_sessions where id = repeat('a', 22)), 'uploading/1/1000', 'it starts as uploading');
 select is((select storage_key from transfer_files where transfer_id = repeat('a', 22)), 't/' || repeat('a', 22) || '/f1', 'its file has a private storage key');
 select throws_ok($$ select pg_temp.mk('b', size => '0') $$, 'PT400', null, 'an empty file is refused');
