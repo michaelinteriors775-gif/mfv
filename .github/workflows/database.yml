@@ -70,6 +70,6 @@ jobs:
       - name: Connect to the project
         run: bash .github/report.sh "Connect" supabase link --project-ref "${{ vars.SUPABASE_PROJECT_ID }}"
       - name: Apply new migrations
-        run: bash .github/report.sh "Database update" supabase db push --yes
+        run: bash .github/report.sh "Database update" supabase db push --remote --yes
       - name: Publish the server functions
         run: bash .github/report.sh "Function update" supabase functions deploy --use-api
