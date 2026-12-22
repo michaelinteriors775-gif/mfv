@@ -72,4 +72,4 @@ jobs:
       - name: Apply new migrations
         run: bash .github/report.sh "Database update" supabase db push --remote --yes
       - name: Publish the server functions
-        run: bash .github/report.sh "Function update" supabase functions deploy --use-api
+        run: bash .github/report.sh "Function update" supabase functions deploy --use-api --yes
