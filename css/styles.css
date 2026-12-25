@@ -585,7 +585,11 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; background: v
 .lock .ic { width: 17px; height: 17px; }
 .pw { position: relative; }
 .pw .input { padding-right: 46px; }
-.pw-toggle { position: absolute; right: 4px; top: 4px; width: 36px; height: 36px; border: 0; background: none; color: var(--muted); cursor: pointer; display: grid; place-items: center; }
+.pw-toggle { position: absolute; right: 0; top: 0; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--r); background: none; color: var(--muted); cursor: pointer; display: grid; place-items: center; touch-action: manipulation; }
+.pw-toggle:focus-visible { outline-offset: -4px; }
+@media (hover: hover) { .pw-toggle:hover { color: var(--ink); } }
+.pw-toggle .ic { width: 20px; height: 20px; pointer-events: none; }
+.pw input::-ms-reveal, .pw input::-ms-clear { display: none; }
 .file-pick { display: flex; align-items: center; gap: 10px; cursor: pointer; }
 .file-pick input { position: absolute; opacity: 0; width: 1px; }
 .fp-btn { display: inline-flex; gap: 6px; align-items: center; min-height: 40px; padding: 0 12px; border: 1px solid var(--ink); font-size: 14px; font-weight: 600; border-radius: var(--r); }

@@ -146,7 +146,7 @@
       case 'text':
         return lab + '<input class="input" type="text" id="' + id + '" data-opt="' + f.id + '" value="' + esc(v || '') + '" placeholder="' + esc(f.placeholder || '') + '" autocomplete="off">' + help;
       case 'password':
-        return lab + '<div class="pw"><input class="input" type="password" id="' + id + '" data-opt="' + f.id + '" placeholder="' + esc(f.placeholder || '') + '" autocomplete="' + (f.autocomplete || 'off') + '"><button type="button" class="pw-toggle" data-pw="' + id + '" aria-label="Show password">' + icon('eye') + '</button></div>' + help;
+        return lab + S.pwBox('<input class="input" type="password" id="' + id + '" data-opt="' + f.id + '" placeholder="' + esc(f.placeholder || '') + '" autocomplete="' + (f.autocomplete || 'off') + '">', f.label) + help;
       case 'check':
         return '<label class="check"><input type="checkbox" id="' + id + '" data-opt="' + f.id + '"' + (v ? ' checked' : '') + '><span class="box">' + icon('check') + '</span><span>' + esc(f.label) + '</span></label>' + help;
       case 'color':
@@ -235,8 +235,6 @@
     fieldsEl.addEventListener('click', e => {
       const lock = e.target.closest('[data-lock]');
       if (lock) { st.opts.keepAspect = !st.opts.keepAspect; lock.setAttribute('aria-pressed', st.opts.keepAspect); lock.innerHTML = icon(st.opts.keepAspect ? 'lock' : 'unlock'); $('[data-dims-help]', fieldsEl).textContent = 'Leave empty to keep the original size. ' + (st.opts.keepAspect ? 'Aspect ratio is kept.' : 'Image may be stretched.'); dimsHint(); }
-      const pw = e.target.closest('[data-pw]');
-      if (pw) { const inp = $('#' + pw.dataset.pw); inp.type = inp.type === 'password' ? 'text' : 'password'; pw.setAttribute('aria-label', inp.type === 'password' ? 'Show password' : 'Hide password'); }
     });
     function dimsHint() {
       const w = $('#opt-width', fieldsEl), h = $('#opt-height', fieldsEl); if (!w) return;

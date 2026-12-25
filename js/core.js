@@ -203,6 +203,7 @@ window.MFV = window.MFV || {};
     down: '<path d="M12 5v14m6-6l-6 6-6-6"/>',
     grip: '<circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/>',
     eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    eyeOff: '<path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4M6.5 6.6C3.6 8.5 2 12 2 12s3.6 7 10 7a10 10 0 0 0 5-1.3"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/>',
     search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
     menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
     alert: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L2.4 18a2 2 0 001.7 3h15.8a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/>',
@@ -223,6 +224,22 @@ window.MFV = window.MFV || {};
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
   };
   S.icon = (name, cls) => '<svg class="ic ' + (cls || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (P[name] || P.file) + '</svg>';
+
+  /* Password boxes: an eye button that shows or hides what was typed. The value is never touched. */
+  const pwFace = (b, shown) => { const t = (shown ? 'Hide ' : 'Show ') + b.dataset.pw; b.setAttribute('aria-label', t); b.title = t; b.innerHTML = S.icon(shown ? 'eyeOff' : 'eye'); };
+  const pwSet = (b, shown) => {
+    const i = b.parentNode.querySelector('input'); if ((i.type === 'text') === shown) return;
+    const at = [i.selectionStart, i.selectionEnd]; i.type = shown ? 'text' : 'password'; pwFace(b, shown);
+    if (document.activeElement === i) try { i.setSelectionRange(at[0], at[1]); } catch (e) { /* caret stays where the browser puts it */ }
+  };
+  S.pwBox = (input, label) => {
+    const t = S.esc((label || 'password').replace(/\s*\(.*\)$/, '').toLowerCase());
+    return '<div class="pw">' + input + '<button type="button" class="pw-toggle" data-pw="' + t + '" aria-label="Show ' + t + '" title="Show ' + t + '">' + S.icon('eye') + '</button></div>';
+  };
+  document.addEventListener('mousedown', e => { if (e.target.closest && e.target.closest('.pw-toggle')) e.preventDefault(); }); // keeps the cursor, and a phone's keyboard, in the box
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.pw-toggle'); if (b) pwSet(b, b.parentNode.querySelector('input').type === 'password'); });
+  // Hidden again when a form is sent, so the password isn't left on screen and browsers still offer to save it.
+  document.addEventListener('submit', e => e.target.querySelectorAll('.pw-toggle').forEach(b => pwSet(b, false)), true);
 
   /* Cross-page hand-off of files picked on the homepage */
   S.handoff = { files: null };

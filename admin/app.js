@@ -53,6 +53,14 @@
     });
   }
   const F = (id, label, attrs) => '<div class="f"><label for="' + id + '">' + label + '</label><input class="input" id="' + id + '" name="' + id + '" ' + attrs + '></div>';
+  /* The password box gets an eye button that shows or hides what was typed. */
+  const EYE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+  const eye = shown => EYE + (shown ? '<path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4M6.5 6.6C3.6 8.5 2 12 2 12s3.6 7 10 7a10 10 0 0 0 5-1.3"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/>' : '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>') + '</svg>';
+  function peek(i) {
+    const w = document.createElement('div'), b = document.createElement('button'); w.className = 'pw'; b.type = 'button'; b.className = 'pw-toggle'; i.replaceWith(w); w.append(i, b);
+    const set = shown => { const at = i.selectionStart, on = document.activeElement === i; i.type = shown ? 'text' : 'password'; b.innerHTML = eye(shown); b.title = (shown ? 'Hide' : 'Show') + ' password'; b.setAttribute('aria-label', b.title); if (on) i.setSelectionRange(at, at); };
+    b.onmousedown = e => e.preventDefault(); b.onclick = () => set(i.type === 'password'); i.form.addEventListener('submit', () => set(false), true); set(false);
+  }
   const BAD = '<div class="issue" role="alert"></div>';
 
   async function start() {
@@ -72,6 +80,7 @@
   function refuse(title, text, extra) { gate('<div class="panel"><h1>' + title + '</h1><p>' + esc(text) + '</p><div class="acts">' + (extra || '') + '<button class="btn" data-out>Sign out</button></div></div>'); $('[data-out]').onclick = signOut; }
   function signIn(note) {
     gate('<form><h1>Staff sign in</h1>' + (note ? '<p>' + esc(note) + '</p>' : '') + F('email', 'Email', 'type="email" autocomplete="username" required') + F('password', 'Password', 'type="password" autocomplete="current-password" required') + '<div data-bot></div>' + BAD + '<button class="btn go" type="submit">Sign in</button></form><p class="muted">Use your MFV account. Forgot your password? <a href="' + esc(C.siteUrl) + '/#/forgot">Reset it on the main site</a>.</p>');
+    peek($('#password'));
     const bot = turnstile($('[data-bot]'));
     form($('form'), async v => { try { await db(sb.auth.signInWithPassword({ email: v.email.trim(), password: v.password, options: { captchaToken: bot.token() } })); } catch (e) { bot.reset(); throw e; } await start(); });
   }

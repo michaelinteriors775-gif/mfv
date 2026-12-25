@@ -4,8 +4,11 @@
   const { $, esc, icon } = S, A = S.auth, P = S.platform;
   const MIN = 10;
 
-  const field = (id, label, type, auto, help) => '<div class="ac-f"><label class="lbl" for="' + id + '">' + label + '</label><input class="input" id="' + id + '" name="' + id + '" type="' + type + '" autocomplete="' + auto + '" required' +
-    (type === 'email' ? ' maxlength="320"' : type === 'text' ? ' maxlength="80"' : auto === 'new-password' ? ' minlength="' + MIN + '" maxlength="72"' : '') + (help ? ' aria-describedby="' + id + '-h"' : '') + '>' + (help ? '<p class="muted sm" id="' + id + '-h">' + help + '</p>' : '') + '</div>';
+  const field = (id, label, type, auto, help) => {
+    const input = '<input class="input" id="' + id + '" name="' + id + '" type="' + type + '" autocomplete="' + auto + '" required' +
+      (type === 'email' ? ' maxlength="320"' : type === 'text' ? ' maxlength="80"' : auto === 'new-password' ? ' minlength="' + MIN + '" maxlength="72"' : '') + (help ? ' aria-describedby="' + id + '-h"' : '') + '>';
+    return '<div class="ac-f"><label class="lbl" for="' + id + '">' + label + '</label>' + (type === 'password' ? S.pwBox(input, label) : input) + (help ? '<p class="muted sm" id="' + id + '-h">' + help + '</p>' : '') + '</div>';
+  };
   const newPass = label => field('password', label, 'password', 'new-password', 'At least ' + MIN + ' characters. A few unrelated words work well.');
   const codeField = '<div class="ac-f"><label class="lbl" for="code">6-digit code</label><input class="input ac-code" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required></div>';
   const tick = (id, html, on, need) => '<label class="ac-tick"><input type="checkbox" id="' + id + '" name="' + id + '"' + (on ? ' checked' : '') + (need ? ' required' : '') + '><span>' + html + '</span></label>';
