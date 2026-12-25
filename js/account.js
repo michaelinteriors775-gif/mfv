@@ -61,6 +61,16 @@
     await A.do(a => a.mfa.challengeAndVerify({ factorId: f.totp[0].id, code: code.replace(/\D/g, '') }));
     await A.refresh();
   };
+  /* Finishes an email or Google link. A failed request for another email drops the library's main proof but leaves the earlier link's own copy, so try those too. */
+  A.exchange = async function (code) {
+    let kept = []; try { kept = JSON.parse(store.getItem(KEY + '-flows-code-verifier')) || []; } catch (e) { /* nothing kept */ }
+    let last;
+    for (const flowId of [null].concat(kept.reverse())) {
+      try { return await A.do(a => a.exchangeCodeForSession(code, flowId ? { flowId } : undefined)); }
+      catch (e) { last = e; if (e.code !== 'pkce_code_verifier_not_found' && e.code !== 'bad_code_verifier') throw e; }
+    }
+    throw last;
+  };
   A.signOut = async scope => { try { await A.do(a => a.signOut({ scope: scope || 'local' })); } finally { if (scope !== 'others') { A.user = null; A.needsCode = false; A.paint(); } } };
   /* The current session's token, renewed if needed. Null for guests and before the two-step code. */
   A.token = async () => { if (!A.on || !A.user || A.needsCode) return null; const d = await A.do(a => a.getSession()); return d.session ? d.session.access_token : null; };

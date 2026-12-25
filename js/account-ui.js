@@ -121,7 +121,7 @@
     if (x.half) { m.innerHTML = CONFIRMED; return; }
     if (x.code) {
       m.innerHTML = '<p class="muted"><span class="spinner sm"></span> Signing you in…</p>';
-      A.do(a => a.exchangeCodeForSession(x.code)).then(d => proceed(m, () => { if (d.redirectType === 'recovery') { choosePassword(m); return; } welcome(); goAccount(); })).catch(e => failed(A.explain(e)));
+      A.exchange(x.code).then(d => proceed(m, () => { if (d.redirectType === 'recovery') { choosePassword(m); return; } welcome(); goAccount(); })).catch(e => failed(A.explain(e)));
       return;
     }
     const T = { signup: ['Confirm your email', 'Confirm email'], invite: ['Accept your invitation', 'Accept'], recovery: ['Reset your password', 'Continue'], email_change: ['Confirm your email change', 'Confirm change'], email: ['Sign in to MFV', 'Sign in'] }[x.type];
