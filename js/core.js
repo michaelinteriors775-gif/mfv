@@ -7,7 +7,7 @@ window.MFV = window.MFV || {};
   S.config = {
     appName: 'Miko File Converter',
     // Set this to a real address before going live. Leave empty to hide the email link.
-    contactEmail: '',
+    contactEmail: 'mfvfileconverter@gmail.com',
     maxFileMB: { image: 100, pdf: 300, doc: 60, any: 500 },
     /* Quick Transfer (WebRTC). Files go device-to-device; the signalling server only
        introduces the two devices and never sees file content. */
